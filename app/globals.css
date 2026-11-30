@@ -170,6 +170,23 @@ details.how summary { cursor: pointer; font-weight: 600; font-size: 17px; }
 
 .via { margin-left: 8px; font-size: 13px; color: var(--muted); }
 
+/* Rarely worth acting on: a quiet label, and Clear right on the row */
+.row-top { display: flex; align-items: flex-start; }
+.row-top .row-head { flex: 1; min-width: 0; }
+.tag {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--muted);
+  background: var(--paper); border: 1px solid var(--line); vertical-align: 1px;
+}
+.row-side { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 14px 14px 0 0; }
+.row-side .btn { font-size: 14px; padding: 6px 12px; border: 1px solid var(--line); white-space: nowrap; }
+@media (max-width: 600px) {
+  /* Buttons go under the text, lined up with it, so the subject keeps the full width */
+  .row-top { flex-wrap: wrap; }
+  .row-top .row-head { flex-basis: 100%; }
+  .row-side { flex-direction: row; margin: -6px 14px 14px 68px; }
+}
+
 .you-wrote { font-weight: 600; color: var(--ink); }
 details.cleared { margin-bottom: 40px; }
 details.cleared summary { cursor: pointer; font-weight: 600; color: var(--muted); }

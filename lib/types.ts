@@ -1,5 +1,8 @@
 export type Channel = "gmail" | "slack" | "whatsapp";
 
+/** Rarely worth acting on: labelled on the row with a one-tap Clear. See lib/low-value.ts. */
+export type LowValueKind = "self" | "booking" | "signin";
+
 /** How much a sender matters, before looking at what they wrote. */
 export type SenderTier = "key" | "known" | "unknown";
 
@@ -35,6 +38,10 @@ export interface WaitingItem {
   draft?: string;
   /** Where in the channel, e.g. "#product" or "Group DM". Used for Slack. */
   location?: string;
+  /** Sent between your own addresses (an alias to yourself, or a note to self) */
+  sentToSelf?: boolean;
+  /** Set by the brief when the item is rarely worth acting on */
+  lowValue?: LowValueKind;
 }
 
 export interface Meeting {

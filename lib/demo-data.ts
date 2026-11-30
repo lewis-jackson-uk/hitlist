@@ -237,6 +237,41 @@ export function demoData(now: Date): { items: WaitingItem[]; meetings: Meeting[]
       urgency: { level: 0, reason: "Sales pitch, safe to ignore", source: "claude" },
       draft: "Hi Alex, thanks for reaching out. Not a priority for us right now, but I'll get in touch if that changes.",
     },
+    // Rarely worth acting on: these show with a label and a one-tap Clear.
+    {
+      id: "d-note-to-self",
+      channel: "gmail",
+      from: { name: "You", email: "you.personal@gmail.com" },
+      subject: "Ideas for the investor update",
+      snippet: "Lead with the Halcyon pilot numbers. Mention the two new hires. Ask Tom about bridge timing.",
+      lastMessageAt: ago(now, 15),
+      messageCount: 1,
+      knownContact: true,
+      isDirect: true,
+      sentToSelf: true,
+    },
+    {
+      id: "d-booking",
+      channel: "gmail",
+      from: { name: "The Copper Room", email: "reservations@thecopperroom.co.uk" },
+      subject: "Your reservation is confirmed",
+      snippet: "Your table for 6 on Thursday at 7:30pm is confirmed. Booking reference CR-48213. To cancel or amend your booking, use the link below.",
+      lastMessageAt: ago(now, 28),
+      messageCount: 1,
+      knownContact: false,
+      isDirect: true,
+    },
+    {
+      id: "d-signin",
+      channel: "gmail",
+      from: { name: "Ledgerly", email: "hello@ledgerly.app" },
+      subject: "Your Ledgerly sign-in link",
+      snippet: "Click the link below to sign in to Ledgerly. This link expires in 15 minutes.",
+      lastMessageAt: ago(now, 6),
+      messageCount: 1,
+      knownContact: false,
+      isDirect: true,
+    },
     {
       // A one-time login code, so it never shows: proves the login-code filter works.
       id: "d-login-code",
@@ -300,6 +335,18 @@ export function demoSent(now: Date): WaitingItem[] {
       urgency: { level: 2, reason: "Hiring decision is waiting on it", source: "claude" },
       draft:
         "Hi Rachel, sorry to chase. We're hoping to make a decision on Hannah this week, so a few lines on her time with you by Friday would really help. A 10-minute call works too if that's easier.",
+    },
+    {
+      // A booking chase: shows with a Booking label and a one-tap Clear.
+      id: "fu-hotel",
+      channel: "gmail",
+      from: { name: "Harbour House Hotel", email: "reservations@harbourhousehotel.co.uk" },
+      subject: "Two rooms, 14 to 16 December",
+      snippet: "Hi, I booked two rooms online last week but haven't had an email. Could you confirm the booking please?",
+      lastMessageAt: ago(now, 80),
+      messageCount: 1,
+      knownContact: false,
+      isDirect: true,
     },
     {
       // No ask in it, so it never shows: proves the filter works.

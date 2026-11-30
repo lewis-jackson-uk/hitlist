@@ -2,7 +2,7 @@ import { google, type gmail_v1 } from "googleapis";
 import type { GoogleAuth as OAuth2Client } from "../google";
 import { mapLimit } from "../google";
 import type { WaitingItem } from "../types";
-import { addressesIn, decodeEntities, isAutomated, parseAddress, stripQuoted } from "./parse";
+import { addressesIn, decodeEntities, isAutomated, parseAddress, sentByYou, stripQuoted } from "./parse";
 
 const LOOKBACK_DAYS = 14;
 const MAX_THREADS = 60;
@@ -49,6 +49,8 @@ export async function fetchWaitingEmails(auth: OAuth2Client, selfEmail: string):
     if (!from.email || from.email === self) continue; // you sent the last message, nothing owed
     if (isAutomated(h, from.email)) continue;
     if (last.labelIds?.includes("DRAFT")) continue;
+    const sent = sentByYou(last.labelIds);
+    if (sent === "to-others") continue; // you replied from an alias: nothing owed
 
     const selfInThread = messages.some((m) => parseAddress(headerMap(m)["from"]).email === self);
     candidates.push({
@@ -62,6 +64,7 @@ export async function fetchWaitingEmails(auth: OAuth2Client, selfEmail: string):
       messageCount: messages.length,
       knownContact: selfInThread,
       isDirect: addressesIn(h["to"]).includes(self),
+      ...(sent === "to-self" ? { sentToSelf: true } : {}),
       _selfInThread: selfInThread,
     });
   }
