@@ -5,9 +5,12 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BriefView } from "@/components/BriefView";
 import { Footer } from "@/components/Footer";
+import { LoadingBars } from "@/components/LoadingBars";
+import { splitLines, type ProgressEvent, type Stage, type StageTimes } from "@/lib/progress";
 import type { Brief } from "@/lib/types";
 
-type State = { kind: "loading" } | { kind: "ready"; brief: Brief } | { kind: "signed_out" } | { kind: "error"; message: string };
+type State =
+  | { kind: "loading"; stages: Stage[]; times: StageTimes } | { kind: "ready"; brief: Brief } | { kind: "signed_out" } | { kind: "error"; message: string };
 
 const SLACK_MESSAGES: Record<string, string> = {
   not_configured: "Slack isn't set up on this deployment yet. Add the Slack settings described in the README.",
@@ -24,14 +27,15 @@ function claudeStatus(brief: Brief): string {
 }
 
 function LivePage() {
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [state, setState] = useState<State>({ kind: "loading", stages: [], times: {} });
   const slackNote = SLACK_MESSAGES[useSearchParams().get("slack") ?? ""];
 
   async function load() {
-    setState({ kind: "loading" });
+    setState({ kind: "loading", stages: [], times: {} });
     try {
-      const res = await fetch("/api/brief", { cache: "no-store" });
+      const res = await fetch("/api/brief?stream=1", { cache: "no-store" });
       if (res.status === 401) return setState({ kind: "signed_out" });
+      if (res.ok && res.body && res.headers.get("content-type")?.includes("ndjson")) return await readStream(res.body);
       const body = await res.json().catch(() => null);
       if (!body) {
         return setState({
@@ -44,6 +48,40 @@ function LivePage() {
     } catch {
       setState({ kind: "error", message: "Couldn't reach the server. Check your connection and refresh." });
     }
+  }
+
+  /** Follow the server's progress events until the brief arrives. */
+  async function readStream(stream: ReadableStream<Uint8Array>) {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    const apply = (e: ProgressEvent) => {
+      if (e.type === "brief") return setState({ kind: "ready", brief: e.brief });
+      if (e.type === "error") {
+        return setState(e.status === 401 ? { kind: "signed_out" } : { kind: "error", message: e.message || "Couldn't load your inbox." });
+      }
+      setState((s) => {
+        if (s.kind !== "loading") return s;
+        if (e.type === "stages") return { ...s, stages: e.stages };
+        const at = performance.now();
+        const prev = s.times[e.stage] ?? {};
+        const next = e.type === "start" ? { ...prev, startedAt: prev.startedAt ?? at } : { startedAt: prev.startedAt ?? at, doneAt: at };
+        return { ...s, times: { ...s.times, [e.stage]: next } };
+      });
+    };
+    let finished = false;
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const { events, rest } = splitLines(done ? `${buffer}\n` : buffer);
+      buffer = rest;
+      for (const e of events) {
+        if (e.type === "brief" || e.type === "error") finished = true;
+        apply(e);
+      }
+      if (done) break;
+    }
+    if (!finished) setState({ kind: "error", message: "The connection dropped before your list was ready. Refresh to try again." });
   }
 
   useEffect(() => { load(); }, []);
@@ -77,11 +115,7 @@ function LivePage() {
       </header>
 
       {slackNote && <p className="banner">{slackNote}</p>}
-      {state.kind === "loading" && (
-        <div className="loading" aria-busy="true" aria-label="Reading your inbox and calendar">
-          <div /><div /><div /><div />
-        </div>
-      )}
+      {state.kind === "loading" && <LoadingBars stages={state.stages} times={state.times} />}
       {state.kind === "signed_out" && (
         <p className="banner">
           Connect your Google account to rank your own inbox. <Link href="/api/auth/login" prefetch={false}>Connect Gmail</Link>
