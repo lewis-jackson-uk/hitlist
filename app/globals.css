@@ -125,8 +125,25 @@ details.how summary { cursor: pointer; font-weight: 600; font-size: 17px; }
 
 .foot { margin-top: 40px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
-.loading { display: grid; gap: 1px; }
-.loading div { height: 76px; background: var(--surface); opacity: 0.6; }
+/* Loading: the app icon's three bars, filling as the server reports each stage */
+.loader {
+  background: var(--surface); border-radius: 10px; padding: 48px 24px 40px;
+  display: grid; justify-items: center; gap: 22px; text-align: center;
+}
+.loader-bars { width: min(220px, 70%); display: grid; gap: 12px; }
+.loader-bar { position: relative; display: block; height: 18px; border-radius: 999px; overflow: hidden; }
+/* The empty track is the bar's own colour, faint; the fill is the full colour */
+.loader-bar::before { content: ""; position: absolute; inset: 0; background: var(--bar); opacity: 0.22; }
+/* Filled by width, not scale, so the rounded end keeps its shape at any fill */
+.loader-bar > span { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--bar); border-radius: inherit; }
+.loader-bar-0 { --bar: var(--hot); width: 100%; }
+.loader-bar-1 { --bar: var(--warm); width: 72%; }
+.loader-bar-2 { --bar: var(--cool); width: 46%; }
+.loader-text { margin: 0; font-size: 16px; color: var(--ink); max-width: 36ch; }
+.loader-step { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .loader-bar > span { transition: width 300ms ease-out; }
+}
 
 @media (max-width: 600px) {
   .page { padding-top: 32px; }

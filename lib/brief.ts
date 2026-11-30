@@ -3,6 +3,7 @@ import { rankFollowUps } from "./followups";
 import { withoutLoginCodes } from "./login-codes";
 import { labelLowValue } from "./low-value";
 import { prepFlags, rank } from "./scoring";
+import type { Stage } from "./progress";
 import type { Brief, Meeting, WaitingItem } from "./types";
 
 /** How many of the top-ranked items get a Claude read and a draft. Keeps cost to pennies per run. */
@@ -26,6 +27,8 @@ export async function buildBrief(opts: {
   account?: string;
   now?: Date;
   useClaude?: boolean;
+  /** Told when the Claude stage starts and finishes, for the loading screen */
+  onStage?: (stage: Extract<Stage, "claude">, phase: "start" | "done") => void;
 }): Promise<Brief> {
   const now = opts.now ?? new Date();
   // Login and verification codes never need a reply: drop them before anything is scored.
@@ -41,18 +44,21 @@ export async function buildBrief(opts: {
   let usedClaude = false;
   let claudeError: string | undefined;
   const onError = (reason: string) => (claudeError ??= reason);
-  if (opts.useClaude !== false) {
-    const triage = await triageWithClaude(first.slice(0, CLAUDE_TOP_N), now, onError);
-    if (triage.size > 0) {
-      usedClaude = true;
-      items = opts.items.map((i) => {
-        const t = triage.get(i.id);
-        return t ? { ...i, urgency: t.urgency, draft: t.draft } : i;
-      });
-    }
+  const claudeStage = opts.useClaude !== false && claudeConfigured();
+  if (claudeStage) opts.onStage?.("claude", "start");
+  // The main list and Waiting on them are independent Claude calls, so run them side by side.
+  const [triage, followUps] = await Promise.all([
+    opts.useClaude !== false ? triageWithClaude(first.slice(0, CLAUDE_TOP_N), now, onError) : Promise.resolve(new Map() as Awaited<ReturnType<typeof triageWithClaude>>),
+    buildFollowUps(opts.sent ?? [], opts.meetings, opts.keyContacts, now, opts.useClaude !== false, onError),
+  ]);
+  if (triage.size > 0) {
+    usedClaude = true;
+    items = opts.items.map((i) => {
+      const t = triage.get(i.id);
+      return t ? { ...i, urgency: t.urgency, draft: t.draft } : i;
+    });
   }
-
-  const followUps = await buildFollowUps(opts.sent ?? [], opts.meetings, opts.keyContacts, now, opts.useClaude !== false, onError);
+  if (claudeStage) opts.onStage?.("claude", "done");
 
   return {
     generatedAt: now.toISOString(),
