@@ -19,7 +19,7 @@ describe("the loading preview timeline", () => {
 
   it("starts Claude only after every other stage is done, like the real run", () => {
     const claude = DEMO_TIMELINE.findIndex(([, e]) => e.type === "start" && e.stage === "claude");
-    expect(DEMO_TIMELINE.slice(0, claude).filter(([, e]) => e.type === "done")).toHaveLength(4);
+    expect(DEMO_TIMELINE.slice(0, claude).filter(([, e]) => e.type === "done")).toHaveLength(5);
   });
 });
 

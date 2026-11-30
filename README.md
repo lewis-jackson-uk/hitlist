@@ -42,6 +42,8 @@ Time waiting counts half for cold emails with nothing urgent in them, so old sal
 
 The pipeline runs in two passes: rank everything with cheap rules, send only the top 15 to Claude in one batched call, then re-rank with Claude's urgency. This keeps a live run to pennies.
 
+For the threads Claude reads (the top 15 of the list, and up to 15 sent emails for Waiting on them), HitList also reads the last 5 messages of each thread in full, with quoted history removed and capped at about 3,000 characters per thread. So Claude judges urgency and drafts with the whole exchange in view, not just the latest message. The thread text goes to Claude only; it isn't sent to your browser or stored.
+
 ## Design decisions
 
 - **Read-only.** Scopes are `gmail.readonly` and `calendar.readonly`, and Slack uses read-only user scopes with no bot. HitList can't send, post, delete or change anything. Disconnecting Slack revokes the token at Slack, not just in HitList.

@@ -7,6 +7,7 @@ import { getSession } from "@/lib/session";
 import { fetchMeetings } from "@/lib/sources/calendar";
 import { fetchWaitingEmails } from "@/lib/sources/gmail";
 import { fetchAwaitingReplies } from "@/lib/sources/gmail-sent";
+import { fetchThreadContext } from "@/lib/sources/gmail-thread";
 import { SlackError, fetchWaitingSlack, slackClient, slackConfigured } from "@/lib/sources/slack";
 import type { Brief, WaitingItem } from "@/lib/types";
 
@@ -88,7 +89,7 @@ export async function GET(req: Request) {
   async function run(report: (e: ProgressEvent) => void): Promise<Brief> {
     const stages: Stage[] = ["gmail", "sent", "calendar"];
     if (session.slack) stages.push("slack");
-    if (claudeConfigured()) stages.push("claude");
+    if (claudeConfigured()) stages.push("threads", "claude");
     report({ type: "stages", stages });
 
     const track = <T>(stage: Stage, work: () => Promise<T>): Promise<T> => {
@@ -116,6 +117,7 @@ export async function GET(req: Request) {
       mode: "live",
       account: email,
       onStage: (stage, phase) => report({ type: phase, stage }),
+      loadThreads: (items) => fetchThreadContext(auth, email, items),
     });
     brief.sources = { gmail: true, slack: Boolean(session.slack), slackAvailable: slackConfigured() };
     brief.warnings = warnings;
