@@ -62,7 +62,9 @@ export function currentLabel(stages: Stage[], times: StageTimes): string {
   if (stages.length === 0) return "Connecting to Google";
   const running = stages.find((s) => times[s]?.startedAt !== undefined && times[s]?.doneAt === undefined);
   if (running) return STAGE_LABELS[running];
-  return stages.every((s) => times[s]?.doneAt !== undefined) ? "Putting your list together" : "Getting started";
+  if (stages.every((s) => times[s]?.doneAt !== undefined)) return "Putting your list together";
+  // Nothing running: either about to start, or between the fetches and Claude, ranking by the rules.
+  return stages.some((s) => times[s]?.doneAt !== undefined) ? "Ranking your list" : "Getting started";
 }
 
 /** Split a streamed chunk into complete JSON lines, keeping any partial last line for the next chunk. */
@@ -72,3 +74,21 @@ export function splitLines(buffer: string): { events: ProgressEvent[]; rest: str
   const events = parts.filter((l) => l.trim()).map((l) => JSON.parse(l) as ProgressEvent);
   return { events, rest };
 }
+
+/**
+ * A made-up run for previewing the loading screen without signing in (/live?demo=loading):
+ * when each event is sent, in ms from the start. Fetches overlap like the real ones; Claude goes last.
+ */
+export const DEMO_TIMELINE: Array<[number, ProgressEvent]> = [
+  [400, { type: "stages", stages: ["gmail", "sent", "calendar", "slack", "claude"] }],
+  [500, { type: "start", stage: "gmail" }],
+  [500, { type: "start", stage: "sent" }],
+  [500, { type: "start", stage: "calendar" }],
+  [500, { type: "start", stage: "slack" }],
+  [1800, { type: "done", stage: "calendar" }],
+  [3200, { type: "done", stage: "sent" }],
+  [4800, { type: "done", stage: "gmail" }],
+  [5600, { type: "done", stage: "slack" }],
+  [5700, { type: "start", stage: "claude" }],
+  [11500, { type: "done", stage: "claude" }],
+];

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { BriefView } from "@/components/BriefView";
 import { Footer } from "@/components/Footer";
-import { buildBrief } from "@/lib/brief";
-import { DEMO_ACCOUNT, DEMO_KEY_CONTACTS, demoData, demoSent } from "@/lib/demo-data";
+import { demoBrief } from "@/lib/demo-brief";
+import { demoData } from "@/lib/demo-data";
 import { googleConfigured } from "@/lib/google";
 import { londonDayKey } from "@/lib/commitments";
 
@@ -16,18 +16,7 @@ const ERRORS: Record<string, string> = {
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const now = new Date();
-  const { items, meetings } = demoData(now);
-  const brief = await buildBrief({
-    items,
-    sent: demoSent(now),
-    meetings,
-    keyContacts: DEMO_KEY_CONTACTS,
-    mode: "demo",
-    account: DEMO_ACCOUNT,
-    now,
-    useClaude: false, // demo drafts are pre-generated so visitors never cost API credit
-  });
-  brief.sources = { gmail: true, slack: true, slackAvailable: false };
+  const brief = await demoBrief(now);
 
   return (
     <main className="page">
@@ -54,7 +43,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             to: "sam@yourstartup.co",
             note: "Pick whichever logo the team prefers.",
             at: now.toISOString(),
-            messageCount: items.find((i) => i.id === "d-brand")!.messageCount,
+            messageCount: demoData(now).items.find((i) => i.id === "d-brand")!.messageCount,
           },
         }}
       />

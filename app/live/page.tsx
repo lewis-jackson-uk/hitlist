@@ -28,12 +28,15 @@ function claudeStatus(brief: Brief): string {
 
 function LivePage() {
   const [state, setState] = useState<State>({ kind: "loading", stages: [], times: {} });
-  const slackNote = SLACK_MESSAGES[useSearchParams().get("slack") ?? ""];
+  const params = useSearchParams();
+  const slackNote = SLACK_MESSAGES[params.get("slack") ?? ""];
+  // /live?demo=loading previews the loading screen with the sample inbox, no sign-in needed.
+  const preview = params.get("demo") === "loading";
 
   async function load() {
     setState({ kind: "loading", stages: [], times: {} });
     try {
-      const res = await fetch("/api/brief?stream=1", { cache: "no-store" });
+      const res = await fetch(preview ? "/api/demo/loading" : "/api/brief?stream=1", { cache: "no-store" });
       if (res.status === 401) return setState({ kind: "signed_out" });
       if (res.ok && res.body && res.headers.get("content-type")?.includes("ndjson")) return await readStream(res.body);
       const body = await res.json().catch(() => null);
@@ -91,7 +94,13 @@ function LivePage() {
       <header className="mast">
         <h1 className="wordmark">HitList</h1>
         <div className="modes">
-          {state.kind === "ready" && (
+          {state.kind === "ready" && preview && (
+            <>
+              <button className="btn" onClick={load}>Replay loading</button>
+              <span className="note">Loading screen preview with the sample inbox. Nothing is connected.</span>
+            </>
+          )}
+          {state.kind === "ready" && !preview && (
             <>
               <button className="btn" onClick={load}>Refresh</button>
               {state.brief.sources?.slackAvailable && !state.brief.sources.slack && (
