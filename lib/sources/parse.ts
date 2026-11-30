@@ -18,6 +18,31 @@ export function addressesIn(header: string | undefined | null): string[] {
   return (header.match(/[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? []).map((e) => e.toLowerCase());
 }
 
+/**
+ * Gmail labels a message you sent SENT. If it also landed in your inbox, you sent it to
+ * yourself (usually from an alias, since mail from your main address is already skipped).
+ * SENT without INBOX means you sent the last message to someone else: nothing is owed.
+ */
+export function sentByYou(labelIds: readonly string[] | null | undefined): "to-self" | "to-others" | null {
+  const labels = labelIds ?? [];
+  if (!labels.includes("SENT")) return null;
+  return labels.includes("INBOX") ? "to-self" : "to-others";
+}
+
+/**
+ * For a sent email: it landed back in your inbox, but your own address isn't in To, Cc or Bcc.
+ * So it went to one of your aliases. (Cc or Bcc to yourself does not count.)
+ */
+export function sentToOwnAlias(
+  labelIds: readonly string[] | null | undefined,
+  headers: Record<string, string | undefined>,
+  self: string,
+): boolean {
+  if (!(labelIds ?? []).includes("INBOX")) return false;
+  const all = [headers["to"], headers["cc"], headers["bcc"]].flatMap((h) => addressesIn(h));
+  return !all.includes(self.toLowerCase());
+}
+
 const NO_REPLY = /(^|[._-])(no-?reply|do-?not-?reply|notifications?|mailer(-daemon)?|bounce|alerts?|news(letter)?|digest|updates?)([._+-]|@)/i;
 
 /**

@@ -2,7 +2,7 @@ import { google } from "googleapis";
 import { mapLimit, type GoogleAuth } from "../google";
 import { GIVE_UP_DAYS } from "../followups";
 import type { Person, WaitingItem } from "../types";
-import { addressesIn, decodeEntities, parseAddress, stripQuoted } from "./parse";
+import { addressesIn, decodeEntities, parseAddress, sentToOwnAlias, stripQuoted } from "./parse";
 
 const MAX_THREADS = 40;
 
@@ -31,7 +31,7 @@ export async function fetchAwaitingReplies(auth: GoogleAuth, selfEmail: string, 
   const ids = (list.data.threads ?? []).map((t) => t.id!).filter(Boolean);
 
   const threads = await mapLimit(ids, 8, async (id) =>
-    (await gmail.users.threads.get({ userId: "me", id, format: "metadata", metadataHeaders: ["From", "To", "Subject"] })).data,
+    (await gmail.users.threads.get({ userId: "me", id, format: "metadata", metadataHeaders: ["From", "To", "Cc", "Bcc", "Subject"] })).data,
   );
 
   const out: WaitingItem[] = [];
@@ -58,6 +58,7 @@ export async function fetchAwaitingReplies(auth: GoogleAuth, selfEmail: string, 
         return parseAddress(from).email === to.email;
       }),
       isDirect: true,
+      ...(sentToOwnAlias(last.labelIds, h, self) ? { sentToSelf: true } : {}),
     });
   }
   return out;

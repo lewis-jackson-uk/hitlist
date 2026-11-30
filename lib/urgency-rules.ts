@@ -7,7 +7,8 @@ import type { Urgency, WaitingItem } from "./types";
 const TODAY = /\b(urgent|asap|today|tonight|eod|end of (the )?day|this morning|this afternoon|right away)\b/i;
 const DEADLINE =
   /\b(by|before|until|deadline)\s+(mon(day)?|tue(s(day)?)?|wed(nesday)?|thu(r(s(day)?)?)?|fri(day)?|sat(urday)?|sun(day)?|tomorrow|end of (the )?week|eow|\d{1,2}(st|nd|rd|th)?)\b/i;
-const ACTION = /\b(sign|approve|approval|decision|decide|confirm|sign[- ]off|go ahead|green light)\b/i;
+// "sign", but not "sign in", "sign up" or "sign out"
+const ACTION = /\b(sign(?![- ]?(in|up|out)\b)|approve|approval|decision|decide|confirm|sign[- ]off|go ahead|green light)\b/i;
 
 export function ruleUrgency(item: Pick<WaitingItem, "subject" | "snippet">): Urgency {
   const text = `${item.subject} ${item.snippet}`;

@@ -14,6 +14,7 @@ import {
   type Delegations,
 } from "@/lib/delegation";
 import { applyDismissals, dismiss, pruneDismissals, restore, type Dismissals } from "@/lib/dismiss";
+import { LOW_VALUE_LABELS } from "@/lib/low-value";
 import type { Brief, RankedItem } from "@/lib/types";
 import { WEIGHTS, humanDuration } from "@/lib/scoring";
 
@@ -143,6 +144,7 @@ function Row({
   const id = `row-${r.item.id}`;
   // The first reason is always the wait, which already has its own column.
   const reasons = r.reasons.slice(1);
+  const tag = r.item.lowValue ? LOW_VALUE_LABELS[r.item.lowValue] : undefined;
 
   async function copy() {
     if (!r.item.draft) return;
@@ -159,16 +161,29 @@ function Row({
     <li className="row" style={{ ["--heat" as string]: h.bg, ["--heat-text" as string]: h.text }}>
       <span className="heat" aria-hidden="true" />
       <div>
-        <button className="row-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-          <span className="score" aria-label={`Priority ${r.score} out of 100`}>{r.score}</span>
-          <span>
-            <span className="who">{r.item.from.name}</span>
-            <span className="via">{r.item.channel === "slack" ? "Slack" : "Email"}</span>
-            <span className="subject">{r.item.subject}</span>
-            {reasons.length > 0 && <span className="reasons">{reasons.join(", ")}</span>}
-          </span>
-          <span className="waited">{waited}</span>
-        </button>
+        <div className="row-top">
+          <button className="row-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+            <span className="score" aria-label={`Priority ${r.score} out of 100`}>{r.score}</span>
+            <span>
+              <span className="who">{r.item.from.name}</span>
+              <span className="via">{r.item.channel === "slack" ? "Slack" : "Email"}</span>
+              {tag && <span className="tag">{tag}</span>}
+              <span className="subject">{r.item.subject}</span>
+              {reasons.length > 0 && <span className="reasons">{reasons.join(", ")}</span>}
+            </span>
+            <span className="waited">{waited}</span>
+          </button>
+          {tag && (
+            <button
+              className="btn ghost clear"
+              onClick={onDismiss}
+              aria-label={`Clear ${r.item.subject} from ${r.item.from.name}`}
+              title={kind === "awaiting" ? "Stop chasing" : "No reply needed"}
+            >
+              Clear
+            </button>
+          )}
+        </div>
         {open && (
           <div className="detail" id={id}>
             {r.item.snippet && (
@@ -466,7 +481,8 @@ export function BriefView({
         </table>
         <p>
           Time waiting counts half for cold emails with nothing urgent in them, so old sales pitches sink. Newsletters,
-          receipts and anything with an unsubscribe link are filtered out before scoring. Delegated items leave the
+          receipts, anything with an unsubscribe link and one-time login codes are filtered out before scoring. Notes to
+          yourself, booking confirmations and sign-in links stay, with a label and a one-tap Clear. Delegated items leave the
           list and come back after {FOLLOW_UP_DAYS} days for a check-in. Waiting on them is scored the same way in
           reverse: how long they&apos;ve been silent, who they are, how much it matters, and whether you&apos;ll see
           them soon.
