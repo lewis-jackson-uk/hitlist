@@ -12,7 +12,7 @@ Inboxes sort by time. Founders need to sort by consequence. A board member who e
 
 ## What it does
 
-- **Finds what you owe.** Every inbox thread from the last 14 days where the latest message is from a real person, not you. Newsletters, receipts, notifications and anything with an unsubscribe header are filtered out, and so are one-time login and verification codes. Notes to yourself, booking confirmations and sign-in links stay on the list with a small label and a one-tap Clear, in both lists.
+- **Finds what you owe.** Every inbox thread from the last 14 days where the latest message is from a real person, not you. Newsletters, receipts, notifications and anything with an unsubscribe header are filtered out, and so are one-time login and verification codes. Notes to yourself, booking confirmations and sign-in links stay on the list with a small label and a one-tap Clear, in both lists. Bookings also get an Add to calendar button that opens Google Calendar with the event filled in.
 - **Includes Slack.** DMs and group DMs where someone spoke after you, and @mentions in channels you haven't replied to. Slack profiles carry email addresses, so the calendar boost works across channels: a Slack DM from someone you're meeting tomorrow ranks like an email from them would. Claude drafts Slack replies short and chat-style.
 - **Cross-references your calendar.** If you're meeting someone soon and they have an unanswered email, that thread jumps up the list. This is the part a reminder app can't do.
 - **Flags meetings that need prep.** Anything in the next 48 hours with no agenda, or with attendees still waiting on you.

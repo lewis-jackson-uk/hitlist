@@ -14,6 +14,7 @@ import {
   type Delegations,
 } from "@/lib/delegation";
 import { applyDismissals, dismiss, pruneDismissals, restore, type Dismissals } from "@/lib/dismiss";
+import { calendarUrl } from "@/lib/calendar-link";
 import { LOW_VALUE_LABELS } from "@/lib/low-value";
 import type { Brief, RankedItem } from "@/lib/types";
 import { WEIGHTS, humanDuration } from "@/lib/scoring";
@@ -174,14 +175,28 @@ function Row({
             <span className="waited">{waited}</span>
           </button>
           {tag && (
-            <button
-              className="btn ghost clear"
-              onClick={onDismiss}
-              aria-label={`Clear ${r.item.subject} from ${r.item.from.name}`}
-              title={kind === "awaiting" ? "Stop chasing" : "No reply needed"}
-            >
-              Clear
-            </button>
+            <span className="row-side">
+              {r.item.lowValue === "booking" && (
+                <a
+                  className="btn ghost"
+                  href={calendarUrl(r.item, account)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Add ${r.item.from.name} booking to calendar`}
+                  title="Opens Google Calendar with the booking filled in. Check the date, then Save."
+                >
+                  Add to calendar
+                </a>
+              )}
+              <button
+                className="btn ghost"
+                onClick={onDismiss}
+                aria-label={`Clear ${r.item.subject} from ${r.item.from.name}`}
+                title={kind === "awaiting" ? "Stop chasing" : "No reply needed"}
+              >
+                Clear
+              </button>
+            </span>
           )}
         </div>
         {open && (
@@ -379,6 +394,7 @@ export function BriefView({
                 now={now}
                 defaultOpen={false}
                 kind="awaiting"
+                account={account}
                 onDismiss={() => setDismissals(dismiss(dismissals, r, now))}
               />
             ))}
