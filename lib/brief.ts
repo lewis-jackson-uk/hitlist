@@ -1,5 +1,6 @@
 import { claudeConfigured, triageFollowUpsWithClaude, triageWithClaude } from "./claude";
 import { rankFollowUps } from "./followups";
+import { withoutLoginCodes } from "./login-codes";
 import { prepFlags, rank } from "./scoring";
 import type { Brief, Meeting, WaitingItem } from "./types";
 
@@ -26,6 +27,8 @@ export async function buildBrief(opts: {
   useClaude?: boolean;
 }): Promise<Brief> {
   const now = opts.now ?? new Date();
+  // Login and verification codes never need a reply: drop them before anything is scored.
+  opts = { ...opts, items: withoutLoginCodes(opts.items), sent: withoutLoginCodes(opts.sent ?? []) };
   const first = rank(opts.items, opts.meetings, opts.keyContacts, now);
 
   let items = opts.items;

@@ -237,6 +237,18 @@ export function demoData(now: Date): { items: WaitingItem[]; meetings: Meeting[]
       urgency: { level: 0, reason: "Sales pitch, safe to ignore", source: "claude" },
       draft: "Hi Alex, thanks for reaching out. Not a priority for us right now, but I'll get in touch if that changes.",
     },
+    {
+      // A one-time login code, so it never shows: proves the login-code filter works.
+      id: "d-login-code",
+      channel: "gmail",
+      from: { name: "Ledgerly", email: "security@ledgerly.app" },
+      subject: "Your Ledgerly verification code",
+      snippet: "Your verification code is 482913. It expires in 10 minutes. If you didn't try to sign in, you can ignore this email.",
+      lastMessageAt: ago(now, 0.2),
+      messageCount: 1,
+      knownContact: false,
+      isDirect: true,
+    },
   ];
 
   return { items, meetings };
