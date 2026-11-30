@@ -4,7 +4,7 @@ import type { Brief } from "./types";
  * Loading progress for the live page. The server streams these events as newline-delimited
  * JSON while it works, and the page fills three bars (the app icon) from them.
  */
-export type Stage = "gmail" | "sent" | "calendar" | "slack" | "claude";
+export type Stage = "gmail" | "sent" | "calendar" | "slack" | "threads" | "claude";
 
 export type ProgressEvent =
   | { type: "stages"; stages: Stage[] }
@@ -19,6 +19,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
   sent: "Reading your sent mail",
   calendar: "Checking your calendar",
   slack: "Reading Slack",
+  threads: "Reading the top threads in full",
   claude: "Claude is ranking your list and drafting replies",
 };
 
@@ -26,7 +27,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
  * Roughly how long each stage takes, in seconds. Used to weight the bars (Claude is the long
  * one) and to ease a running stage forward so the bars never sit still while real work happens.
  */
-export const STAGE_SECONDS: Record<Stage, number> = { gmail: 6, sent: 4, calendar: 2, slack: 5, claude: 15 };
+export const STAGE_SECONDS: Record<Stage, number> = { gmail: 6, sent: 4, calendar: 2, slack: 5, threads: 2, claude: 15 };
 
 /** Where each stage is: when it started and finished, in ms since the page began loading. */
 export type StageTimes = Partial<Record<Stage, { startedAt?: number; doneAt?: number }>>;
@@ -80,7 +81,7 @@ export function splitLines(buffer: string): { events: ProgressEvent[]; rest: str
  * when each event is sent, in ms from the start. Fetches overlap like the real ones; Claude goes last.
  */
 export const DEMO_TIMELINE: Array<[number, ProgressEvent]> = [
-  [400, { type: "stages", stages: ["gmail", "sent", "calendar", "slack", "claude"] }],
+  [400, { type: "stages", stages: ["gmail", "sent", "calendar", "slack", "threads", "claude"] }],
   [500, { type: "start", stage: "gmail" }],
   [500, { type: "start", stage: "sent" }],
   [500, { type: "start", stage: "calendar" }],
@@ -89,6 +90,8 @@ export const DEMO_TIMELINE: Array<[number, ProgressEvent]> = [
   [3200, { type: "done", stage: "sent" }],
   [4800, { type: "done", stage: "gmail" }],
   [5600, { type: "done", stage: "slack" }],
-  [5700, { type: "start", stage: "claude" }],
-  [11500, { type: "done", stage: "claude" }],
+  [5700, { type: "start", stage: "threads" }],
+  [7200, { type: "done", stage: "threads" }],
+  [7300, { type: "start", stage: "claude" }],
+  [12800, { type: "done", stage: "claude" }],
 ];

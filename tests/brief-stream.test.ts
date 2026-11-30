@@ -18,6 +18,7 @@ vi.mock("@/lib/sources/slack", async (orig) => ({
 vi.mock("@/lib/sources/gmail", () => ({ fetchWaitingEmails: async () => [] }));
 vi.mock("@/lib/sources/gmail-sent", () => ({ fetchAwaitingReplies: async () => [] }));
 vi.mock("@/lib/sources/calendar", () => ({ fetchMeetings: async () => [] }));
+vi.mock("@/lib/sources/gmail-thread", () => ({ fetchThreadContext: async () => new Map() }));
 vi.mock("@/lib/claude", () => ({
   claudeConfigured: () => true,
   triageWithClaude: async () => new Map(),
@@ -39,19 +40,19 @@ beforeEach(() => {
 });
 
 describe("streamed brief", () => {
-  it("reports each stage starting and finishing, Claude last, then the brief", async () => {
+  it("reports each stage starting and finishing, threads then Claude last, then the brief", async () => {
     const res = await GET(new Request("http://x/api/brief?stream=1"));
     expect(res.headers.get("content-type")).toContain("ndjson");
     const ev = await events(res);
-    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "claude"] });
-    for (const s of ["gmail", "sent", "calendar", "claude"]) {
+    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "threads", "claude"] });
+    for (const s of ["gmail", "sent", "calendar", "threads", "claude"]) {
       const start = ev.findIndex((e) => e.type === "start" && e.stage === s);
       const done = ev.findIndex((e) => e.type === "done" && e.stage === s);
       expect(start, s).toBeGreaterThan(0);
       expect(done, s).toBeGreaterThan(start);
     }
     const claudeStart = ev.findIndex((e) => e.type === "start" && e.stage === "claude");
-    expect(ev.slice(0, claudeStart).filter((e) => e.type === "done")).toHaveLength(3);
+    expect(ev.slice(0, claudeStart).filter((e) => e.type === "done")).toHaveLength(4);
     expect(ev.at(-1)?.type).toBe("brief");
   });
 
@@ -59,7 +60,7 @@ describe("streamed brief", () => {
     session.slack = { token: "xoxp", userId: "U1", teamId: "T1", teamUrl: "https://x.slack.com" };
     slackCall.mockResolvedValue({ ok: true });
     const ev = await events(await GET(new Request("http://x/api/brief?stream=1")));
-    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "slack", "claude"] });
+    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "slack", "threads", "claude"] });
     expect(slackCall).toHaveBeenCalledWith("auth.test");
   });
 
@@ -68,7 +69,7 @@ describe("streamed brief", () => {
     slackCall.mockRejectedValue(new SlackError("token_revoked"));
     const ev = await events(await GET(new Request("http://x/api/brief?stream=1")));
     expect(session.save).toHaveBeenCalledOnce();
-    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "claude"] });
+    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "threads", "claude"] });
     const brief = ev.at(-1);
     expect(brief?.type === "brief" && brief.brief.warnings).toContain("Slack was disconnected. Connect it again to include Slack messages.");
   });

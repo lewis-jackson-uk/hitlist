@@ -55,7 +55,7 @@ describe("Claude calls", () => {
     expect(brief.ranked[0].item.draft).toBe("Yes");
     expect(brief.followUps?.[0].item.draft).toBe("Nudge");
     expect(brief.usedClaude).toBe(true);
-    // The loading screen's Claude stage covers both calls
-    expect(stages).toEqual(["claude:start", "claude:done"]);
+    // Thread reading comes first, then one Claude stage covers both calls
+    expect(stages).toEqual(["threads:start", "threads:done", "claude:start", "claude:done"]);
   });
 });

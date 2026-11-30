@@ -19,6 +19,17 @@ export interface Urgency {
   source: "claude" | "rules";
 }
 
+/** One message in a thread, as given to Claude for context. */
+export interface ThreadMessage {
+  /** Display name, or "You" for messages you sent */
+  from: string;
+  fromYou: boolean;
+  /** ISO timestamp */
+  at: string;
+  /** What was written, without quoted history */
+  text: string;
+}
+
 /** A conversation where the last message is from someone else, so the ball is in your court. */
 export interface WaitingItem {
   id: string;
@@ -42,6 +53,8 @@ export interface WaitingItem {
   sentToSelf?: boolean;
   /** Set by the brief when the item is rarely worth acting on */
   lowValue?: LowValueKind;
+  /** The last few messages, for Claude. Only loaded for threads at the top of the list. */
+  thread?: ThreadMessage[];
 }
 
 export interface Meeting {
