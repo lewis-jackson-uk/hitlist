@@ -103,9 +103,18 @@ Next.js 15 (App Router), TypeScript, Google APIs, Slack Web API, Anthropic SDK (
 
 ## Build log
 
-Built with Claude Code in a single session. Every commit carries a `Co-Authored-By: Claude` trailer.
+Built with Claude Code in a single session, then improved after daily use. Every commit carries a `Co-Authored-By: Claude` trailer.
 
 - **Scoped the problem.** Started from "what does a founder actually need at 8am", not "what can I build with an API". Chose Gmail plus Calendar for v1 because the cross-referencing is where the value is; parked WhatsApp after checking it couldn't be done within WhatsApp's terms.
 - **Scoring engine first, with tests,** so the ranking logic could be checked before any UI existed.
 - **Caught a ranking flaw from the demo output.** The first version ranked a developer saying "staging is down, I'm blocked until you decide" sixth, below a five-day-old accountant chase, and let an old sales pitch outrank a genuine invite just by being older. Changed urgency to a non-linear scale and halved the waiting-time weight for cold, non-urgent emails, then added tests that pin both judgements down.
 - **Kept a human in the loop** by design: read-only scopes, drafts only, untrusted-input handling in the prompt.
+
+### After using it daily
+
+Four changes came from using HitList on a real inbox every day, each through its own pull request.
+
+- **Hid one-time login and verification codes** ([#1](https://github.com/lewis-jackson-uk/hitlist/pull/1)). Codes like "Your verification code is 482913" were landing in the list. They never need a reply and are stale within minutes, so they're now dropped before scoring, in both lists. The first version also hid a colleague asking "can you send me the 2FA code for the shared account?", so codes from people you already correspond with are never filtered.
+- **Labelled emails that are rarely worth acting on** ([#2](https://github.com/lewis-jackson-uk/hitlist/pull/2)). Notes to yourself, booking confirmations and sign-in links kept taking up space, but now and then one does matter, so removing them automatically would have been wrong. They now show a small label ("Sent to yourself", "Booking", "Sign-in link") and a one-tap Clear on the row. Booking rows also got an Add to calendar button that opens a Google Calendar event with the date and time read from the email, keeping HitList read-only.
+- **Replaced the loading placeholder with real progress** ([#3](https://github.com/lewis-jackson-uk/hitlist/pull/3)). A refresh takes 20 to 30 seconds, and grey placeholder bars for that long looked broken. The server now streams each stage as it happens (Gmail, sent mail, calendar, Slack, Claude) and the page fills the app icon's three bars to match, with reduced motion respected. `/live?demo=loading` previews it without signing in. Along the way, Claude's two calls were made to run side by side instead of one after the other, to cut the wait.
+- **Gave Claude the whole conversation, not just the latest message** ([#4](https://github.com/lewis-jackson-uk/hitlist/pull/4)). Reading only the newest message, Claude missed context like an earlier deadline, a second chase or something already promised. For the threads it reads, it now gets the last 5 messages with quoted history removed, capped at about 3,000 characters each. This costs about a cent or two more per refresh in a typical inbox and stays read-only.
