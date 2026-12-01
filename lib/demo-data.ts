@@ -1,7 +1,7 @@
 import type { Meeting, WaitingItem } from "./types";
 
 /**
- * A realistic founder inbox and Slack for the public demo, so reviewers can see HitList work
+ * A realistic founder inbox (Gmail and Outlook) for the public demo, so reviewers can see HitList work
  * without connecting an account. All people and companies are fictional.
  * Times are relative to "now", so the demo always looks current.
  * Urgency reasons and drafts here were written by Claude using the same prompt as live mode.
@@ -90,36 +90,6 @@ export function demoData(now: Date): { items: WaitingItem[]; meetings: Meeting[]
       urgency: { level: 3, reason: "Monday go-live blocked on your sign-off", source: "claude" },
       draft:
         "Hi Priya, thanks for chasing. The rota import mapping is final from our side, so you're clear to go live on Monday. I'll bring a one-page summary of the mapping to tomorrow's review so Ben has it too. Shout if anything looks off before then.",
-    },
-    {
-      id: "d-staging",
-      channel: "slack",
-      from: marta,
-      subject: "Migration failed halfway on staging. I can roll back or push a fix…",
-      location: "DM",
-      snippet:
-        "Migration failed halfway on staging. I can roll back or push a fix, but need you to pick before I touch prod. Which do you want?",
-      lastMessageAt: ago(now, 3),
-      messageCount: 2,
-      knownContact: true,
-      isDirect: true,
-      urgency: { level: 3, reason: "Developer blocked until you choose", source: "claude" },
-      draft: "Roll back first so staging is stable, then push the fix once it's tested. Hold prod until our check-in this afternoon.",
-    },
-    {
-      id: "d-launch",
-      channel: "slack",
-      from: { name: "Sam Patel", email: "sam@yourstartup.co" },
-      subject: "Mentioned you in #product",
-      location: "#product",
-      snippet:
-        "@you onboarding copy is ready. Do we ship it now or wait for Priya's feedback from the pilot? Need your call before I merge.",
-      lastMessageAt: ago(now, 5),
-      messageCount: 1,
-      knownContact: true,
-      isDirect: true,
-      urgency: { level: 3, reason: "Release blocked on your call", source: "claude" },
-      draft: "Ship it now. If Priya has edits after the pilot review we'll fold them into the next release.",
     },
     {
       id: "d-board",

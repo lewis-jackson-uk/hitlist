@@ -125,13 +125,12 @@ describe("storing Microsoft tokens in the encrypted cookie", () => {
     };
   }
 
-  it("fits Google, Microsoft and Slack tokens together by splitting across cookies, and reads them back", async () => {
+  it("fits Google and Microsoft tokens together by splitting across cookies, and reads them back", async () => {
     process.env.SESSION_SECRET = "x".repeat(40);
     const cookies = jar();
     const session = await getIronSession<HitListSession>(cookies as never, sessionOptions());
     session.email = "lewis@gmail.com";
     session.tokens = { access_token: "g".repeat(250), refresh_token: "1//" + "r".repeat(100), expiry_date: 1 };
-    session.slack = { token: "xoxp-" + "s".repeat(70), userId: "U1", teamId: "T1", teamUrl: "https://x.slack.com" };
     // Real Microsoft tokens: access tokens are often 1.5 to 2.5 KB, refresh tokens over 1 KB
     session.microsoft = { email: "lewis@outlook.com", tokens: { access_token: "a".repeat(2400), refresh_token: "M.C5" + "b".repeat(1400), expiry_date: 2 } };
     await session.save();
@@ -186,10 +185,6 @@ describe("Outlook links: delegation and calendar", () => {
     const brief = { mode: "live", accounts: { google: "me@gmail.com", microsoft: "me@outlook.com" } } as Brief;
     expect(mailboxFor(brief, item)).toEqual({ account: "me@outlook.com", mailer: "outlook" });
     expect(mailboxFor(brief, { ...item, channel: "gmail" })).toEqual({ account: "me@gmail.com", mailer: "gmail" });
-    expect(mailboxFor(brief, { ...item, channel: "slack" })).toEqual({ account: "me@gmail.com", mailer: "gmail" });
-    // Outlook only: Slack handovers go through Outlook too
-    const outlookOnly = { mode: "live", account: "me@outlook.com", accounts: { microsoft: "me@outlook.com" } } as Brief;
-    expect(mailboxFor(outlookOnly, { ...item, channel: "slack" })).toEqual({ account: "me@outlook.com", mailer: "outlook" });
     // The demo never points at a real account
     expect(mailboxFor({ ...brief, mode: "demo" }, item)).toEqual({ mailer: "outlook" });
   });

@@ -67,14 +67,12 @@ describe("Microsoft sign-in routes", () => {
     expect(session.microsoft).toBeUndefined();
   });
 
-  it("disconnecting Outlook leaves Gmail and Slack alone", async () => {
+  it("disconnecting Outlook leaves Gmail alone", async () => {
     session.email = "lewis@gmail.com";
-    session.slack = { token: "x" };
     session.microsoft = { email: "lewis@outlook.com", tokens: { refresh_token: "rt" } };
     const res = await disconnect(new Request("http://localhost:3000/api/microsoft/disconnect", { method: "POST" }));
     expect(res.status).toBe(303);
     expect(session.microsoft).toBeUndefined();
     expect(session.email).toBe("lewis@gmail.com");
-    expect(session.slack).toEqual({ token: "x" });
   });
 });

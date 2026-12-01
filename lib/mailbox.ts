@@ -11,6 +11,5 @@ export function mailboxFor(brief: Brief, item: WaitingItem): Mailbox {
   const google = brief.accounts?.google ?? (brief.accounts ? undefined : brief.account);
   const microsoft = brief.accounts?.microsoft;
   if (item.channel === "outlook") return { account: microsoft, mailer: "outlook" };
-  if (item.channel === "gmail" || google || !microsoft) return { account: google, mailer: "gmail" };
-  return { account: microsoft, mailer: "outlook" }; // Slack with only Outlook connected
+  return { account: google, mailer: "gmail" };
 }

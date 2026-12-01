@@ -77,12 +77,12 @@ describe("fetchThreadContext", () => {
       item("t1"),
       item("fu:t2"),
       item("missing"),
-      item("slack:C1:1", { channel: "slack" }),
+      item("ms:c1", { channel: "outlook" }),
     ]);
 
     expect(getThread).toHaveBeenCalledWith({ userId: "me", id: "t1", format: "full" });
     expect(getThread).toHaveBeenCalledWith({ userId: "me", id: "t2", format: "full" });
-    expect(getThread).toHaveBeenCalledTimes(3); // not for Slack
+    expect(getThread).toHaveBeenCalledTimes(3); // not for Outlook items
     expect(ctx.get("t1")).toEqual([
       { from: "Priya Shah", fromYou: false, at: new Date(Number(at(50))).toISOString(), text: "Can you sign off the mapping by Friday?" },
       { from: "You", fromYou: true, at: new Date(Number(at(30))).toISOString(), text: "Yes, I'll confirm by Thursday." },
