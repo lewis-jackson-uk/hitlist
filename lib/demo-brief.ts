@@ -17,6 +17,6 @@ export async function demoBrief(now: Date): Promise<Brief> {
     useClaude: false, // demo drafts are pre-generated so visitors never cost API credit
   });
   brief.accounts = { google: DEMO_ACCOUNT, microsoft: DEMO_MICROSOFT_ACCOUNT };
-  brief.sources = { gmail: true, outlook: true, slack: true, slackAvailable: false };
+  brief.sources = { gmail: true, outlook: true, slack: false, slackAvailable: false };
   return brief;
 }

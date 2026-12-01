@@ -36,7 +36,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           {microsoftConfigured() ? (
             <Link className="btn" href="/api/microsoft/login" prefetch={false}>Connect Outlook</Link>
           ) : null}
-          <span className="note">You&apos;re looking at a sample founder&apos;s Gmail, Outlook and Slack.</span>
+          <span className="note">You&apos;re looking at a sample founder&apos;s Gmail and Outlook.</span>
         </div>
       </header>
       {error && ERRORS[error] && <p className="banner error">{ERRORS[error]}</p>}

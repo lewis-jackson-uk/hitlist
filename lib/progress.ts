@@ -94,21 +94,19 @@ export function splitLines(buffer: string): { events: ProgressEvent[]; rest: str
  * when each event is sent, in ms from the start. Fetches overlap like the real ones; Claude goes last.
  */
 export const DEMO_TIMELINE: Array<[number, ProgressEvent]> = [
-  [400, { type: "stages", stages: ["gmail", "sent", "calendar", "outlook", "outlookSent", "outlookCalendar", "slack", "threads", "claude"] }],
+  [400, { type: "stages", stages: ["gmail", "sent", "calendar", "outlook", "outlookSent", "outlookCalendar", "threads", "claude"] }],
   [500, { type: "start", stage: "gmail" }],
   [500, { type: "start", stage: "sent" }],
   [500, { type: "start", stage: "calendar" }],
   [500, { type: "start", stage: "outlook" }],
   [500, { type: "start", stage: "outlookSent" }],
   [500, { type: "start", stage: "outlookCalendar" }],
-  [500, { type: "start", stage: "slack" }],
   [1800, { type: "done", stage: "calendar" }],
   [2100, { type: "done", stage: "outlookCalendar" }],
   [3200, { type: "done", stage: "sent" }],
   [3900, { type: "done", stage: "outlookSent" }],
   [4800, { type: "done", stage: "gmail" }],
   [5300, { type: "done", stage: "outlook" }],
-  [5600, { type: "done", stage: "slack" }],
   [5700, { type: "start", stage: "threads" }],
   [7200, { type: "done", stage: "threads" }],
   [7300, { type: "start", stage: "claude" }],
