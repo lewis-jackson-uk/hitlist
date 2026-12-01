@@ -70,7 +70,7 @@ const SYSTEM = `You triage a busy founder's unanswered messages and draft replie
 For each message, return:
 - urgency 0-3: 0 no time pressure, 1 a question or request with no deadline, 2 a stated or clearly implied deadline, 3 blocking someone or due today.
 - reason: why it matters, max 8 words, plain English, e.g. "Needs signed term sheet by Friday". Do not just restate the subject.
-- draft: a reply the founder could send as is. For email (channel "gmail" or "outlook"): 2 to 5 sentences. For Slack (channel "slack"): 1 or 2 sentences, chat style, no greeting line.
+- draft: a reply the founder could send as is, 2 to 5 sentences.
   British English. Warm, direct, no filler, no "I hope this email finds you well". Never use em dashes. Do not invent facts, numbers, dates or commitments the founder has not made; where a specific is needed, write a placeholder in [square brackets]. If a meeting with the sender is coming up, you may suggest covering it there. Do not add a sign-off name.
 
 Some messages include "thread": up to the last 5 messages of the conversation, oldest first, with quoted history removed and older messages shortened. Use it to judge urgency (an earlier deadline, a second chase, something the founder already promised) and to make the draft fit the conversation: don't repeat what the founder has already said or ask what has already been answered. Without "thread", you only have latest_message_excerpt.
@@ -120,7 +120,6 @@ export async function triageWithClaude(
   const payload = items.map(({ item, meeting }) => ({
     id: item.id,
     channel: item.channel,
-    where: item.location ?? null,
     from: `${item.from.name} <${item.from.email}>`,
     subject: item.subject,
     latest_message_excerpt: item.thread ? undefined : item.snippet,

@@ -54,7 +54,7 @@ describe("the line under the bars", () => {
     expect(currentLabel([], {})).toBe("Connecting to Google");
     expect(currentLabel(stages, { gmail: { startedAt: 0 }, sent: { startedAt: 0 } })).toBe("Reading Gmail");
     expect(currentLabel(stages, { gmail: { startedAt: 0, doneAt: 1 }, sent: { startedAt: 0 } })).toBe("Reading your sent mail");
-    expect(currentLabel(["gmail", "slack"], { gmail: { startedAt: 0, doneAt: 1 }, slack: { startedAt: 0 } })).toBe("Reading Slack");
+    expect(currentLabel(["gmail", "outlook"], { gmail: { startedAt: 0, doneAt: 1 }, outlook: { startedAt: 0 } })).toBe("Reading Outlook");
     expect(currentLabel(stages, { claude: { startedAt: 3 } })).toBe("Claude is ranking your list and drafting replies");
     expect(currentLabel(stages, {})).toBe("Getting started");
     expect(currentLabel(stages, { gmail: { startedAt: 0, doneAt: 1 } })).toBe("Ranking your list");

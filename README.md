@@ -2,7 +2,7 @@
 
 **Who you need to hit up next.**
 
-HitList reads your email (Gmail, Outlook or both), your calendars and Slack, and produces one list: every conversation where someone is waiting on a reply from you, ordered by who they are, how long they've waited, what they're asking for, and whether you're about to see them. Claude reads the top of the list to judge urgency from what each message actually says, and drafts a reply you can copy. Nothing is ever sent for you.
+HitList reads your email (Gmail, Outlook or both) and your calendars, and produces one list: every conversation where someone is waiting on a reply from you, ordered by who they are, how long they've waited, what they're asking for, and whether you're about to see them. Claude reads the top of the list to judge urgency from what each message actually says, and drafts a reply you can copy. Nothing is ever sent for you.
 
 Built in a day with Claude Code, to answer a simple question every founder has at 8am: *who am I letting down right now?*
 
@@ -14,7 +14,6 @@ Inboxes sort by time. Founders need to sort by consequence. A board member who e
 
 - **Finds what you owe.** Every inbox thread from the last 14 days where the latest message is from a real person, not you. Newsletters, receipts, notifications and anything with an unsubscribe header are filtered out, and so are one-time login and verification codes. Notes to yourself, booking confirmations and sign-in links stay on the list with a small label and a one-tap Clear, in both lists. Bookings also get an Add to calendar button that opens a new event with the details filled in, in Google Calendar or Outlook to match where the email arrived.
 - **Gmail, Outlook, or both.** Sign in with Google, with a Microsoft account (Outlook.com, Hotmail or Microsoft 365), or connect both. Outlook mail and calendar go through exactly the same ranking, Claude drafts, Waiting on them, delegation and clearing as Gmail, and Outlook items open in Outlook.
-- **Includes Slack.** DMs and group DMs where someone spoke after you, and @mentions in channels you haven't replied to. Slack profiles carry email addresses, so the calendar boost works across channels: a Slack DM from someone you're meeting tomorrow ranks like an email from them would. Claude drafts Slack replies short and chat-style.
 - **Cross-references your calendar.** If you're meeting someone soon and they have an unanswered email, that thread jumps up the list. This is the part a reminder app can't do.
 - **Flags meetings that need prep.** Anything in the next 48 hours with no agenda, or with attendees still waiting on you.
 - **Explains every score.** Each point awarded comes with a reason ("Key contact, Board pack due Tuesday, Meeting Thursday 14:00"). The ranking is never a black box.
@@ -47,7 +46,7 @@ For the threads Claude reads (the top 15 of the list, and up to 15 sent emails f
 
 ## Design decisions
 
-- **Read-only.** Google scopes are `gmail.readonly` and `calendar.readonly`; Microsoft scopes are `Mail.Read`, `Calendars.Read`, `User.Read` and `offline_access`; Slack uses read-only user scopes with no bot. HitList can't send, post, delete or change anything. Disconnecting Slack revokes the token at Slack, not just in HitList.
+- **Read-only.** Google scopes are `gmail.readonly` and `calendar.readonly`; Microsoft scopes are `Mail.Read`, `Calendars.Read`, `User.Read` and `offline_access`. HitList can't send, delete or change anything.
 - **No database.** OAuth tokens for every account live in one encrypted, httpOnly session. Microsoft's tokens are long, so with several accounts connected the session is split across up to four cookies. Expired access tokens are refreshed automatically. Email content is fetched, ranked and discarded on each request.
 - **Human in the loop.** Claude drafts; you send. Email content is treated as untrusted input in the prompt, and Claude has no tool that acts on your account.
 - **Graceful without Claude.** With no API key, urgency falls back to rules (deadlines, "today", decisions, questions) and the app still works.
@@ -56,7 +55,6 @@ For the threads Claude reads (the top 15 of the list, and up to 15 sent emails f
 ## Roadmap
 
 - **WhatsApp:** deliberately left out of v1. There's no official API for personal accounts, and the unofficial libraries that scrape WhatsApp Web break its terms and risk a ban. Options are the WhatsApp Business Cloud API for a business number, or an aggregator.
-- **Waiting on them for Slack**, for messages you sent that went unanswered.
 - **Sync commitments and delegations across devices** (currently saved per browser).
 - **True forwarding** with the full thread and attachments, which needs Gmail's or Outlook's send permission rather than read-only.
 - **Morning digest** by email at 8am.
@@ -91,19 +89,6 @@ Lets people sign in with a Microsoft account: Outlook.com, Hotmail, Live or Micr
 
 Personal accounts can approve the permissions themselves. Some organisations only let an administrator approve apps that read mail; if sign-in says approval is needed, ask an admin to grant consent for HitList. To disconnect, use **Disconnect Outlook** in HitList (or **Disconnect all**). That deletes HitList's copy of the tokens; to remove HitList's access at Microsoft as well, remove it from the app permissions in your Microsoft account settings (personal) or at [myapps.microsoft.com](https://myapps.microsoft.com/) (work or school).
 
-### Add Slack (optional, about 10 minutes)
-
-Slack is added after Gmail or Outlook. Slack requires HTTPS for sign-in, so do this against your deployed Vercel URL.
-
-1. Go to [api.slack.com/apps](https://api.slack.com/apps) > **Create New App** > From scratch. Pick your own workspace.
-2. **OAuth & Permissions:**
-   - Add the redirect URL `https://<your-app>.vercel.app/api/slack/callback`.
-   - Under **User Token Scopes** (not Bot), add: `im:read`, `im:history`, `mpim:read`, `mpim:history`, `channels:history`, `groups:history`, `users:read`, `users:read.email`, `search:read`.
-3. **Basic Information:** copy the Client ID and Client Secret into Vercel as `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`, set `SLACK_REDIRECT_URI` to the URL above, and redeploy.
-4. Open `/live` and click **Connect Slack**.
-
-Because the app is built for and installed in your own workspace, it keeps Slack's normal rate limits. Slack's 2025 limits on message history apply to apps distributed to other workspaces outside the Slack Marketplace, so a multi-workspace version would need Marketplace approval or a cache.
-
 ## Deploy (free)
 
 1. Push this repo to GitHub.
@@ -113,7 +98,7 @@ Because the app is built for and installed in your own workspace, it keeps Slack
 
 ## Stack
 
-Next.js 15 (App Router), TypeScript, Google APIs, Microsoft Graph, Slack Web API, Anthropic SDK (Claude, tool use for structured output), iron-session, Vitest.
+Next.js 15 (App Router), TypeScript, Google APIs, Microsoft Graph, Anthropic SDK (Claude, tool use for structured output), iron-session, Vitest.
 
 ## Build log
 
@@ -130,5 +115,5 @@ Four changes came from using HitList on a real inbox every day, each through its
 
 - **Hid one-time login and verification codes** ([#1](https://github.com/lewis-jackson-uk/hitlist/pull/1)). Codes like "Your verification code is 482913" were landing in the list. They never need a reply and are stale within minutes, so they're now dropped before scoring, in both lists. The first version also hid a colleague asking "can you send me the 2FA code for the shared account?", so codes from people you already correspond with are never filtered.
 - **Labelled emails that are rarely worth acting on** ([#2](https://github.com/lewis-jackson-uk/hitlist/pull/2)). Notes to yourself, booking confirmations and sign-in links kept taking up space, but now and then one does matter, so removing them automatically would have been wrong. They now show a small label ("Sent to yourself", "Booking", "Sign-in link") and a one-tap Clear on the row. Booking rows also got an Add to calendar button that opens a Google Calendar event with the date and time read from the email, keeping HitList read-only.
-- **Replaced the loading placeholder with real progress** ([#3](https://github.com/lewis-jackson-uk/hitlist/pull/3)). A refresh takes 20 to 30 seconds, and grey placeholder bars for that long looked broken. The server now streams each stage as it happens (Gmail, sent mail, calendar, Slack, Claude) and the page fills the app icon's three bars to match, with reduced motion respected. `/live?demo=loading` previews it without signing in. Along the way, Claude's two calls were made to run side by side instead of one after the other, to cut the wait.
+- **Replaced the loading placeholder with real progress** ([#3](https://github.com/lewis-jackson-uk/hitlist/pull/3)). A refresh takes 20 to 30 seconds, and grey placeholder bars for that long looked broken. The server now streams each stage as it happens (Gmail, sent mail, calendar, Claude) and the page fills the app icon's three bars to match, with reduced motion respected. `/live?demo=loading` previews it without signing in. Along the way, Claude's two calls were made to run side by side instead of one after the other, to cut the wait.
 - **Gave Claude the whole conversation, not just the latest message** ([#4](https://github.com/lewis-jackson-uk/hitlist/pull/4)). Reading only the newest message, Claude missed context like an earlier deadline, a second chase or something already promised. For the threads it reads, it now gets the last 5 messages with quoted history removed, capped at about 3,000 characters each. This costs about a cent or two more per refresh in a typical inbox and stays read-only.

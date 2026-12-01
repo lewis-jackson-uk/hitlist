@@ -95,9 +95,9 @@ describe("trimming a thread for Claude", () => {
 });
 
 describe("Gmail thread ids", () => {
-  it("uses the thread id for inbox items and strips fu: for Waiting on them; Slack has none", () => {
+  it("uses the thread id for inbox items and strips fu: for Waiting on them; Outlook has none", () => {
     expect(gmailThreadId({ id: "18c2f", channel: "gmail" })).toBe("18c2f");
     expect(gmailThreadId({ id: "fu:18c2f", channel: "gmail" })).toBe("18c2f");
-    expect(gmailThreadId({ id: "slack:C1:1700", channel: "slack" })).toBeNull();
+    expect(gmailThreadId({ id: "ms:AAQk=", channel: "outlook" })).toBeNull();
   });
 });

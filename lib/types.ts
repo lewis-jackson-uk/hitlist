@@ -1,4 +1,4 @@
-export type Channel = "gmail" | "outlook" | "slack" | "whatsapp";
+export type Channel = "gmail" | "outlook" | "whatsapp";
 
 /** Rarely worth acting on: labelled on the row with a one-tap Clear. See lib/low-value.ts. */
 export type LowValueKind = "self" | "booking" | "signin";
@@ -47,8 +47,6 @@ export interface WaitingItem {
   isDirect: boolean;
   urgency?: Urgency;
   draft?: string;
-  /** Where in the channel, e.g. "#product" or "Group DM". Used for Slack. */
-  location?: string;
   /** Sent between your own addresses (an alias to yourself, or a note to self) */
   sentToSelf?: boolean;
   /** Set by the brief when the item is rarely worth acting on */
@@ -102,10 +100,8 @@ export interface Brief {
   sources?: {
     gmail: boolean;
     outlook?: boolean;
-    slack: boolean;
     gmailAvailable?: boolean;
     outlookAvailable?: boolean;
-    slackAvailable: boolean;
   };
   /** Non-fatal problems, e.g. one source failed but the rest worked */
   warnings?: string[];

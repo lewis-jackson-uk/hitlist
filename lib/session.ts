@@ -12,15 +12,6 @@ export interface HitListSession {
     refresh_token?: string | null;
     expiry_date?: number | null;
   };
-  /** OAuth CSRF state for the Slack connection */
-  slackState?: string;
-  slack?: {
-    token: string;
-    userId: string;
-    teamId: string;
-    teamName?: string;
-    teamUrl: string;
-  };
   /** OAuth CSRF state for the Microsoft connection */
   msState?: string;
   /** The connected Microsoft account (Outlook, Hotmail or Microsoft 365 mail and calendar) */
@@ -51,7 +42,7 @@ export function sessionOptions(): SessionOptions {
   };
 }
 
-/** Tokens (Google, Microsoft, Slack) live only in an encrypted, httpOnly cookie. HitList has no database and stores no email content. */
+/** Tokens (Google and Microsoft) live only in an encrypted, httpOnly cookie. HitList has no database and stores no email content. */
 export async function getSession() {
   return getIronSession<HitListSession>(await cookies(), sessionOptions());
 }

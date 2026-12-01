@@ -18,12 +18,6 @@ type State =
   | { kind: "signed_out"; providers?: Providers }
   | { kind: "error"; message: string };
 
-const SLACK_MESSAGES: Record<string, string> = {
-  not_configured: "Slack isn't set up on this deployment yet. Add the Slack settings described in the README.",
-  cancelled: "Slack wasn't connected. You can connect it any time.",
-  failed: "Slack didn't connect. Try again, and check the redirect URL in your Slack app matches this site.",
-};
-
 /** Say plainly whether Claude ran, and if not, why. */
 function claudeStatus(brief: Brief): string {
   if (brief.usedClaude) return "Urgency and replies by Claude.";
@@ -32,18 +26,16 @@ function claudeStatus(brief: Brief): string {
   return "Claude is ready; nothing needed its judgement this time.";
 }
 
-/** "you@gmail.com, you@outlook.com and Slack" */
+/** "you@gmail.com and you@outlook.com" */
 function connectedLabel(brief: Brief): string {
   const parts = [brief.accounts?.google, brief.accounts?.microsoft].filter(Boolean) as string[];
   if (parts.length === 0 && brief.account) parts.push(brief.account);
-  if (brief.sources?.slack) parts.push("Slack");
   return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
 function LivePage() {
   const [state, setState] = useState<State>({ kind: "loading", stages: [], times: {} });
   const params = useSearchParams();
-  const slackNote = SLACK_MESSAGES[params.get("slack") ?? ""];
   // /live?demo=loading previews the loading screen with the sample inbox, no sign-in needed.
   const preview = params.get("demo") === "loading";
 
@@ -131,14 +123,6 @@ function LivePage() {
                   <button className="btn ghost" type="submit">Disconnect Outlook</button>
                 </form>
               )}
-              {state.brief.sources?.slackAvailable && !state.brief.sources.slack && (
-                <Link className="btn ghost" href="/api/slack/login" prefetch={false}>Connect Slack</Link>
-              )}
-              {state.brief.sources?.slack && (
-                <form action="/api/slack/disconnect" method="post">
-                  <button className="btn ghost" type="submit">Disconnect Slack</button>
-                </form>
-              )}
               <form action="/api/auth/logout" method="post">
                 <button className="btn ghost" type="submit">Disconnect all</button>
               </form>
@@ -151,7 +135,6 @@ function LivePage() {
         </div>
       </header>
 
-      {slackNote && <p className="banner">{slackNote}</p>}
       {state.kind === "loading" && <LoadingBars stages={state.stages} times={state.times} />}
       {state.kind === "signed_out" && (
         <div className="banner connect">

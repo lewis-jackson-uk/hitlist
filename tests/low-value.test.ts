@@ -74,7 +74,7 @@ describe("sign-in links", () => {
   it("labels magic links, sign-in alerts and password resets", () => {
     const cases = [
       email("hello@notion.example", "Your magic link", "Here's the link you asked for. It expires in 10 minutes."),
-      email("no-reply@slack.example", "Sign in to Acme", "Click the button below to sign in to your workspace."),
+      email("no-reply@chat.example", "Sign in to Acme", "Click the button below to sign in to your workspace."),
       email("team@ledgerly.app", "Log in to Ledgerly", "Log in to Ledgerly with this link. It works once."),
       email("security@bank.example", "New sign-in to your account", "We noticed a new sign-in from Chrome on Mac."),
       email("support@tool.example", "Password help", "Use the link below to reset your password."),

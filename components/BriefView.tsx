@@ -56,7 +56,7 @@ function whenLabel(iso: string, now: Date): string {
 }
 
 /** Where an item came from, shown next to the sender's name. */
-const CHANNEL_LABELS: Partial<Record<WaitingItem["channel"], string>> = { gmail: "Gmail", outlook: "Outlook", slack: "Slack" };
+const CHANNEL_LABELS: Partial<Record<WaitingItem["channel"], string>> = { gmail: "Gmail", outlook: "Outlook" };
 
 function DelegateForm({
   r,
@@ -226,7 +226,7 @@ function Row({
               )}
               {r.item.url && (
                 <a className="btn ghost" href={r.item.url} target="_blank" rel="noreferrer">
-                  {r.item.channel === "slack" ? "Open in Slack" : r.item.channel === "outlook" ? "Open in Outlook" : "Open in Gmail"}
+                  {r.item.channel === "outlook" ? "Open in Outlook" : "Open in Gmail"}
                 </a>
               )}
               {onHitTomorrow && (

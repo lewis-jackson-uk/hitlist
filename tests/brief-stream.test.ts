@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProgressEvent } from "@/lib/progress";
 
-// Everything that touches Google, Slack or cookies is faked, so this checks the route's own work:
+// Everything that touches Google or cookies is faked, so this checks the route's own work:
 // which stages it reports, in what order, and that the brief comes last.
 const session: Record<string, unknown> & { save: ReturnType<typeof vi.fn> } = { save: vi.fn() };
 vi.mock("@/lib/session", () => ({ getSession: async () => session }));
@@ -9,13 +9,7 @@ vi.mock("@/lib/google", () => ({
   googleConfigured: () => true,
   oauthClient: () => ({ setCredentials: () => undefined, on: () => undefined, getAccessToken: async () => ({ token: "t" }) }),
 }));
-const slackCall = vi.fn();
-vi.mock("@/lib/sources/slack", async (orig) => ({
-  ...(await orig<typeof import("@/lib/sources/slack")>()),
-  slackClient: () => slackCall,
-  fetchWaitingSlack: async () => [],
-  slackConfigured: () => true,
-}));
+
 vi.mock("@/lib/sources/gmail", () => ({ fetchWaitingEmails: async () => [] }));
 vi.mock("@/lib/sources/gmail-sent", () => ({ fetchAwaitingReplies: async () => [] }));
 vi.mock("@/lib/sources/calendar", () => ({ fetchMeetings: async () => [] }));
@@ -27,7 +21,6 @@ vi.mock("@/lib/claude", () => ({
 }));
 
 const { GET } = await import("@/app/api/brief/route");
-const { SlackError } = await import("@/lib/sources/slack");
 
 async function events(res: Response): Promise<ProgressEvent[]> {
   return (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
@@ -37,7 +30,6 @@ beforeEach(() => {
   for (const k of Object.keys(session)) if (k !== "save") delete session[k];
   Object.assign(session, { email: "me@x.co", tokens: { access_token: "a" } });
   session.save.mockReset();
-  slackCall.mockReset();
 });
 
 describe("streamed brief", () => {
@@ -55,24 +47,6 @@ describe("streamed brief", () => {
     const claudeStart = ev.findIndex((e) => e.type === "start" && e.stage === "claude");
     expect(ev.slice(0, claudeStart).filter((e) => e.type === "done")).toHaveLength(4);
     expect(ev.at(-1)?.type).toBe("brief");
-  });
-
-  it("includes Slack only when it's connected, and checks it before streaming", async () => {
-    session.slack = { token: "xoxp", userId: "U1", teamId: "T1", teamUrl: "https://x.slack.com" };
-    slackCall.mockResolvedValue({ ok: true });
-    const ev = await events(await GET(new Request("http://x/api/brief?stream=1")));
-    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "slack", "threads", "claude"] });
-    expect(slackCall).toHaveBeenCalledWith("auth.test");
-  });
-
-  it("drops a revoked Slack connection and saves that before streaming", async () => {
-    session.slack = { token: "xoxp", userId: "U1", teamId: "T1", teamUrl: "https://x.slack.com" };
-    slackCall.mockRejectedValue(new SlackError("token_revoked"));
-    const ev = await events(await GET(new Request("http://x/api/brief?stream=1")));
-    expect(session.save).toHaveBeenCalledOnce();
-    expect(ev[0]).toEqual({ type: "stages", stages: ["gmail", "sent", "calendar", "threads", "claude"] });
-    const brief = ev.at(-1);
-    expect(brief?.type === "brief" && brief.brief.warnings).toContain("Slack was disconnected. Connect it again to include Slack messages.");
   });
 
   it("answers signed-out visitors with a plain 401 and still serves plain JSON without ?stream", async () => {

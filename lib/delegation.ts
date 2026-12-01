@@ -106,14 +106,12 @@ export function handoverBody(item: WaitingItem, note: string): string {
     `Could you pick this up for me?${note.trim() ? ` ${note.trim()}` : ""}`,
     "",
     `From: ${item.from.name} <${item.from.email}>`,
-    ...(item.channel === "slack" ? [`Where: Slack, ${item.location ?? "DM"}`] : [`Subject: ${item.subject}`]),
+    `Subject: ${item.subject}`,
     `Received: ${received}`,
     "",
     `"${item.snippet}"`,
     "",
-    item.channel === "slack"
-      ? `Please reply to ${item.from.name.split(" ")[0]} in Slack and tag me. Let me know if you need more context.`
-      : `Please reply to ${item.from.name.split(" ")[0]} directly and copy me in. Let me know if you need the full thread.`,
+    `Please reply to ${item.from.name.split(" ")[0]} directly and copy me in. Let me know if you need the full thread.`,
     "",
     "Thanks",
   ].join("\n");
@@ -131,7 +129,7 @@ export function handoverUrl(
   account?: string,
   mailer: "gmail" | "outlook" = item.channel === "outlook" ? "outlook" : "gmail",
 ): string {
-  const subject = `Can you take this? ${item.channel === "slack" ? `Slack from ${item.from.name}` : item.subject}`;
+  const subject = `Can you take this? ${item.subject}`;
   if (mailer === "outlook") {
     return outlookComposeUrl(account, { to: to.trim(), subject, body: handoverBody(item, note) });
   }

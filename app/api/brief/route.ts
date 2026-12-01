@@ -11,13 +11,10 @@ import { fetchAwaitingReplies } from "@/lib/sources/gmail-sent";
 import { fetchThreadContext } from "@/lib/sources/gmail-thread";
 import { graphClient, type GraphCall } from "@/lib/sources/graph";
 import { fetchOutlookAwaiting, fetchOutlookMeetings, fetchOutlookThreadContext, fetchOutlookWaiting } from "@/lib/sources/outlook";
-import { SlackError, fetchWaitingSlack, slackClient, slackConfigured } from "@/lib/sources/slack";
 import type { Brief, Meeting, ThreadMessage, WaitingItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-const SLACK_GONE = ["invalid_auth", "token_revoked", "account_inactive"];
 
 function failure(err: unknown): { status: number; error: string; message: string } {
   const message = err instanceof Error ? err.message : String(err);
@@ -27,7 +24,7 @@ function failure(err: unknown): { status: number; error: string; message: string
 }
 
 /**
- * The live brief, from Gmail, Outlook (Microsoft), or both, plus Slack if connected. With `?stream=1`
+ * The live brief, from Gmail, Outlook (Microsoft), or both. With `?stream=1`
  * it streams progress as newline-delimited JSON (see lib/progress.ts), ending with the brief itself,
  * so the page can show real loading stages. Without it, plain JSON.
  */
@@ -43,11 +40,6 @@ export async function GET(req: Request) {
 
   const warnings: string[] = [];
   let sessionChanged = false;
-  const slackGone = () => {
-    session.slack = undefined;
-    sessionChanged = true;
-    warnings.push("Slack was disconnected. Connect it again to include Slack messages.");
-  };
 
   // Google refreshes expired access tokens automatically; persist the new one.
   let auth: GoogleAuth | undefined;
@@ -62,7 +54,7 @@ export async function GET(req: Request) {
   }
 
   // A streamed response sends its headers (and so the session cookie) straight away. So refresh
-  // the Google token and check Slack is still connected first, while the cookie can still change.
+  // the Google token first, while the cookie can still change.
   if (stream && auth) {
     try {
       await auth.getAccessToken();
@@ -112,11 +104,6 @@ export async function GET(req: Request) {
     }
   }
 
-  if (stream && session.slack) {
-    await slackClient(session.slack.token)("auth.test").catch((err) => {
-      if (err instanceof SlackError && SLACK_GONE.includes(err.code)) slackGone();
-    });
-  }
   if (refreshed || sessionChanged) await session.save();
   refreshed = sessionChanged = false;
 
@@ -124,27 +111,10 @@ export async function GET(req: Request) {
   const microsoftEmail = graph ? session.microsoft!.email : undefined;
   const selfAddresses = [session.email, session.microsoft?.email].filter((e): e is string => Boolean(e));
 
-  // Slack is an add-on: if it fails, you still get your email and calendar.
-  async function slackItems(): Promise<WaitingItem[]> {
-    if (!session.slack) return [];
-    try {
-      return await fetchWaitingSlack(slackClient(session.slack.token), session.slack);
-    } catch (err) {
-      if (err instanceof SlackError && SLACK_GONE.includes(err.code)) {
-        slackGone();
-      } else {
-        console.error("Slack failed:", err);
-        warnings.push("Couldn't read Slack this time, so this list is email only. Try refreshing.");
-      }
-      return [];
-    }
-  }
-
   async function run(report: (e: ProgressEvent) => void): Promise<Brief> {
     const stages: Stage[] = [];
     if (auth) stages.push("gmail", "sent", "calendar");
     if (graph) stages.push("outlook", "outlookSent", "outlookCalendar");
-    if (session.slack) stages.push("slack");
     if (claudeConfigured()) stages.push("threads", "claude");
     report({ type: "stages", stages });
 
@@ -167,7 +137,7 @@ export async function GET(req: Request) {
     const none = Promise.resolve([] as WaitingItem[]);
     const noMeetings = Promise.resolve([] as Meeting[]);
 
-    const [gInbox, gSent, gMeetings, mInbox, mSent, mMeetings, slack] = await Promise.all([
+    const [gInbox, gSent, gMeetings, mInbox, mSent, mMeetings] = await Promise.all([
       auth ? track("gmail", soft("Gmail", [], () => fetchWaitingEmails(auth!, googleEmail!))) : none,
       auth
         ? track("sent", () =>
@@ -190,11 +160,10 @@ export async function GET(req: Request) {
           )
         : none,
       graph ? track("outlookCalendar", soft("Outlook", [] as Meeting[], () => fetchOutlookMeetings(graph!, selfAddresses))) : noMeetings,
-      session.slack ? track("slack", slackItems) : none,
     ]);
 
     const brief = await buildBrief({
-      items: [...gInbox, ...mInbox, ...slack],
+      items: [...gInbox, ...mInbox],
       sent: [...gSent, ...mSent],
       meetings: [...gMeetings, ...mMeetings],
       keyContacts: keyContactsFromEnv(),
@@ -214,10 +183,8 @@ export async function GET(req: Request) {
     brief.sources = {
       gmail: googleConnected(),
       outlook: microsoftConnected(),
-      slack: Boolean(session.slack),
       gmailAvailable: providers.google,
       outlookAvailable: providers.microsoft,
-      slackAvailable: slackConfigured(),
     };
     brief.warnings = [...new Set(warnings)];
     return brief;

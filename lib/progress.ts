@@ -4,7 +4,7 @@ import type { Brief } from "./types";
  * Loading progress for the live page. The server streams these events as newline-delimited
  * JSON while it works, and the page fills three bars (the app icon) from them.
  */
-export type Stage = "gmail" | "sent" | "calendar" | "outlook" | "outlookSent" | "outlookCalendar" | "slack" | "threads" | "claude";
+export type Stage = "gmail" | "sent" | "calendar" | "outlook" | "outlookSent" | "outlookCalendar" | "threads" | "claude";
 
 export type ProgressEvent =
   | { type: "stages"; stages: Stage[] }
@@ -21,7 +21,6 @@ export const STAGE_LABELS: Record<Stage, string> = {
   outlook: "Reading Outlook",
   outlookSent: "Reading your Outlook sent mail",
   outlookCalendar: "Checking your Outlook calendar",
-  slack: "Reading Slack",
   threads: "Reading the top threads in full",
   claude: "Claude is ranking your list and drafting replies",
 };
@@ -37,7 +36,6 @@ export const STAGE_SECONDS: Record<Stage, number> = {
   outlook: 6,
   outlookSent: 4,
   outlookCalendar: 2,
-  slack: 5,
   threads: 2,
   claude: 15,
 };
