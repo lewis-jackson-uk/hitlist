@@ -1,3 +1,4 @@
+import { isPersonalMicrosoftAccount, outlookQuery, outlookWebBase } from "./microsoft";
 import type { WaitingItem } from "./types";
 
 /**
@@ -111,14 +112,57 @@ export function calendarDates(w: BookingWhen): string {
   return `${ymd(w)}/${ymd(addDays(w.until ?? w, 1))}`;
 }
 
-/** A Google Calendar "new event" link for a booking email. Opens with everything filled in; you press Save. */
-export function calendarUrl(item: WaitingItem, account?: string): string {
+/** A wall-clock time in London as a UTC ISO string (Outlook's links take an exact instant). */
+export function londonToUtc(day: Day, hour = 0, minute = 0): string {
+  const guess = new Date(Date.UTC(day.y, day.m - 1, day.d, hour, minute));
+  const offset = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", timeZoneName: "shortOffset" })
+    .formatToParts(guess)
+    .find((p) => p.type === "timeZoneName")?.value; // "GMT" or "GMT+1"
+  const hoursAhead = Number(offset?.replace("GMT", "") || 0);
+  return new Date(guess.getTime() - hoursAhead * 3_600_000).toISOString();
+}
+
+const isoDay = (d: Day) => `${d.y}-${pad(d.m)}-${pad(d.d)}`;
+
+/** Outlook on the web's "new event" page, for bookings that arrived in Outlook. */
+export function outlookCalendarUrl(item: WaitingItem, account?: string): string {
   const text = `${item.subject} ${item.snippet}`;
-  const party = text.match(/\btable for (\d{1,2})\b/i);
+  const { title, details } = eventText(item);
+  const fields: Record<string, string> = { subject: title, body: details, location: item.from.name };
+  const when = bookingWhen(text, item.lastMessageAt);
+  if (when?.hour !== undefined) {
+    const start = londonToUtc(when, when.hour, when.minute);
+    fields.startdt = start;
+    fields.enddt = new Date(Date.parse(start) + 2 * 3_600_000).toISOString();
+  } else if (when) {
+    fields.startdt = isoDay(when);
+    fields.enddt = isoDay(addDays(when.until ?? when, 1));
+    fields.allday = "true";
+  }
+  const path = isPersonalMicrosoftAccount(account) ? "/calendar/0/deeplink/compose" : "/calendar/deeplink/compose";
+  return `${outlookWebBase(account)}${path}?${outlookQuery(fields)}`;
+}
+
+function eventText(item: WaitingItem): { title: string; details: string } {
+  const party = `${item.subject} ${item.snippet}`.match(/\btable for (\d{1,2})\b/i);
+  return {
+    title: party ? `Table for ${party[1]} at ${item.from.name}` : item.from.name,
+    details: [item.subject, item.snippet, item.url].filter(Boolean).join("\n\n"),
+  };
+}
+
+/**
+ * A "new event" link for a booking email, in the calendar that goes with the email: Outlook for
+ * Outlook items, Google Calendar otherwise. Opens with everything filled in; you press Save.
+ */
+export function calendarUrl(item: WaitingItem, account?: string): string {
+  if (item.channel === "outlook") return outlookCalendarUrl(item, account);
+  const text = `${item.subject} ${item.snippet}`;
+  const { title, details } = eventText(item);
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: party ? `Table for ${party[1]} at ${item.from.name}` : item.from.name,
-    details: [item.subject, item.snippet, item.url].filter(Boolean).join("\n\n"),
+    text: title,
+    details,
     location: item.from.name,
     ctz: "Europe/London",
   });

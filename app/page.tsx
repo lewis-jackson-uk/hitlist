@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { demoBrief } from "@/lib/demo-brief";
 import { demoData } from "@/lib/demo-data";
 import { googleConfigured } from "@/lib/google";
+import { microsoftConfigured } from "@/lib/microsoft";
 import { londonDayKey } from "@/lib/commitments";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
 const ERRORS: Record<string, string> = {
   not_configured: "Connecting Gmail isn't set up on this deployment yet. Add the Google OAuth settings described in the README.",
   auth_failed: "Google sign-in didn't complete. Try connecting again.",
+  outlook_not_configured: "Connecting Outlook isn't set up on this deployment yet. Add the Microsoft settings described in the README.",
+  outlook_failed: "Microsoft sign-in didn't complete. Try connecting again. If you use a work or school account, your organisation may need to approve HitList first.",
 };
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -30,7 +33,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           {googleConfigured() ? (
             <Link className="btn" href="/api/auth/login" prefetch={false}>Connect Gmail</Link>
           ) : null}
-          <span className="note">You&apos;re looking at a sample founder&apos;s email and Slack.</span>
+          {microsoftConfigured() ? (
+            <Link className="btn" href="/api/microsoft/login" prefetch={false}>Connect Outlook</Link>
+          ) : null}
+          <span className="note">You&apos;re looking at a sample founder&apos;s Gmail, Outlook and Slack.</span>
         </div>
       </header>
       {error && ERRORS[error] && <p className="banner error">{ERRORS[error]}</p>}

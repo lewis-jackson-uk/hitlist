@@ -1,4 +1,4 @@
-export type Channel = "gmail" | "slack" | "whatsapp";
+export type Channel = "gmail" | "outlook" | "slack" | "whatsapp";
 
 /** Rarely worth acting on: labelled on the row with a one-tap Clear. See lib/low-value.ts. */
 export type LowValueKind = "self" | "booking" | "signin";
@@ -87,7 +87,10 @@ export interface PrepFlag {
 export interface Brief {
   generatedAt: string;
   mode: "demo" | "live";
+  /** Your main account: the Google address if Gmail is connected, otherwise the Microsoft one */
   account?: string;
+  /** Each connected email account, for opening drafts and links in the right one */
+  accounts?: { google?: string; microsoft?: string };
   ranked: RankedItem[];
   /** Emails you sent that are still waiting on a reply, with a nudge to send */
   followUps?: RankedItem[];
@@ -95,8 +98,15 @@ export interface Brief {
   usedClaude: boolean;
   /** Whether a Claude key is set, and why Claude didn't run if it failed */
   claude?: { configured: boolean; error?: string };
-  /** Which sources this brief covers, and whether Slack can be connected on this deployment */
-  sources?: { gmail: boolean; slack: boolean; slackAvailable: boolean };
+  /** Which sources this brief covers, and which can be connected on this deployment */
+  sources?: {
+    gmail: boolean;
+    outlook?: boolean;
+    slack: boolean;
+    gmailAvailable?: boolean;
+    outlookAvailable?: boolean;
+    slackAvailable: boolean;
+  };
   /** Non-fatal problems, e.g. one source failed but the rest worked */
   warnings?: string[];
 }

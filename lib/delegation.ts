@@ -1,4 +1,5 @@
 import { londonDayKey } from "./commitments";
+import { outlookComposeUrl } from "./microsoft";
 import type { RankedItem, WaitingItem } from "./types";
 
 /**
@@ -119,15 +120,26 @@ export function handoverBody(item: WaitingItem, note: string): string {
 }
 
 /**
- * A Gmail compose link with the handover pre-filled. Opening a draft needs no extra
- * permissions, so HitList stays read-only; you press send.
+ * A compose link with the handover pre-filled: Outlook on the web for Outlook items, Gmail for
+ * everything else. Opening a draft needs no extra permissions, so HitList stays read-only; you press send.
+ * `account` is the address to open it in (your Microsoft one for Outlook items).
  */
-export function handoverUrl(item: WaitingItem, to: string, note: string, account?: string): string {
+export function handoverUrl(
+  item: WaitingItem,
+  to: string,
+  note: string,
+  account?: string,
+  mailer: "gmail" | "outlook" = item.channel === "outlook" ? "outlook" : "gmail",
+): string {
+  const subject = `Can you take this? ${item.channel === "slack" ? `Slack from ${item.from.name}` : item.subject}`;
+  if (mailer === "outlook") {
+    return outlookComposeUrl(account, { to: to.trim(), subject, body: handoverBody(item, note) });
+  }
   const params = new URLSearchParams({
     view: "cm",
     fs: "1",
     to: to.trim(),
-    su: `Can you take this? ${item.channel === "slack" ? `Slack from ${item.from.name}` : item.subject}`,
+    su: subject,
     body: handoverBody(item, note),
   });
   if (account) params.set("authuser", account);

@@ -7,6 +7,8 @@ import type { Meeting, WaitingItem } from "./types";
  * Urgency reasons and drafts here were written by Claude using the same prompt as live mode.
  */
 export const DEMO_ACCOUNT = "you@yourstartup.co";
+/** The demo founder also has a Microsoft 365 mailbox connected, to show Outlook alongside Gmail. */
+export const DEMO_MICROSOFT_ACCOUNT = "you@yourstartup.onmicrosoft.com";
 export const DEMO_KEY_CONTACTS = ["northlight.vc", "halcyonhotels.co.uk", "zoe.marsh@gmail.com"];
 
 const H = 3_600_000;
@@ -31,6 +33,7 @@ export function demoData(now: Date): { items: WaitingItem[]; meetings: Meeting[]
   const tom = { name: "Tom Reid", email: "tom@northlight.vc" };
   const zoe = { name: "Zoe Marsh", email: "zoe.marsh@gmail.com" };
   const marta = { name: "Marta Nowak", email: "marta@nowak.dev" };
+  const grace = { name: "Grace Okoye", email: "grace.okoye@meridianleisure.co.uk" };
 
   const meetings: Meeting[] = [
     {
@@ -53,6 +56,15 @@ export function demoData(now: Date): { items: WaitingItem[]; meetings: Meeting[]
       start: londonAt(now, 3, 14),
       attendees: [tom, zoe],
       hasAgenda: true,
+    },
+    {
+      // From the Outlook calendar
+      id: "ms:m-meridian",
+      title: "Meridian renewal call",
+      start: londonAt(now, 2, 15),
+      attendees: [grace],
+      hasAgenda: true,
+      url: "https://outlook.office.com/calendar/",
     },
     {
       id: "m-coffee",
@@ -237,6 +249,23 @@ export function demoData(now: Date): { items: WaitingItem[]; meetings: Meeting[]
       urgency: { level: 0, reason: "Sales pitch, safe to ignore", source: "claude" },
       draft: "Hi Alex, thanks for reaching out. Not a priority for us right now, but I'll get in touch if that changes.",
     },
+    {
+      // From Outlook (Microsoft 365): ranks, drafts, delegates and clears exactly like Gmail.
+      id: "ms:d-meridian",
+      channel: "outlook",
+      url: "https://outlook.office.com/mail/",
+      from: grace,
+      subject: "Renewal: revised order form for 2027",
+      snippet:
+        "Hi, attached is the revised order form with the 40-site tier we discussed. Our procurement team needs your approval by Thursday to get it into January's budget. Could you confirm the start date too?",
+      lastMessageAt: ago(now, 22),
+      messageCount: 3,
+      knownContact: true,
+      isDirect: true,
+      urgency: { level: 2, reason: "Needs approval by Thursday for January budget", source: "claude" },
+      draft:
+        "Hi Grace, thanks for sending this over. The 40-site tier looks right to me and I'm happy to approve it. For the start date, [date] works on our side. Shall we confirm the details on our call on [day]?",
+    },
     // Rarely worth acting on: these show with a label and a one-tap Clear.
     {
       id: "d-note-to-self",
@@ -335,6 +364,23 @@ export function demoSent(now: Date): WaitingItem[] {
       urgency: { level: 2, reason: "Hiring decision is waiting on it", source: "claude" },
       draft:
         "Hi Rachel, sorry to chase. We're hoping to make a decision on Hannah this week, so a few lines on her time with you by Friday would really help. A 10-minute call works too if that's easier.",
+    },
+    {
+      // Sent from Outlook (Microsoft 365)
+      id: "fu:ms:d-northgate",
+      channel: "outlook",
+      url: "https://outlook.office.com/mail/",
+      from: { name: "Daniel Hughes", email: "d.hughes@northgatepubs.co.uk" },
+      subject: "Pilot pricing for Northgate's 9 sites",
+      snippet:
+        "Following our call, here's the pilot pricing for all nine sites. Could you let me know whether you'd like to start in February or March?",
+      lastMessageAt: ago(now, 120),
+      messageCount: 2,
+      knownContact: true,
+      isDirect: true,
+      urgency: { level: 2, reason: "Prospect deciding on a February start", source: "claude" },
+      draft:
+        "Hi Daniel, following up on the pilot pricing for Northgate's nine sites. If a February start is still on the cards, it would help to know this week so we can book onboarding. Happy to jump on a quick call if easier.",
     },
     {
       // A booking chase: shows with a Booking label and a one-tap Clear.
