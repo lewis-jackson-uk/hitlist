@@ -16,7 +16,9 @@ import {
 import { applyDismissals, dismiss, pruneDismissals, restore, type Dismissals } from "@/lib/dismiss";
 import { calendarUrl } from "@/lib/calendar-link";
 import { LOW_VALUE_LABELS } from "@/lib/low-value";
+import { mailboxFor, type Mailbox } from "@/lib/mailbox";
 import type { Brief, RankedItem } from "@/lib/types";
+
 import { WEIGHTS, humanDuration } from "@/lib/scoring";
 
 /** Score to colour: cool slate for low, amber in the middle, crimson at the top. */
@@ -55,13 +57,13 @@ function whenLabel(iso: string, now: Date): string {
 
 function DelegateForm({
   r,
-  account,
+  mailbox,
   recent,
   onDelegate,
   onCancel,
 }: {
   r: RankedItem;
-  account?: string;
+  mailbox: Mailbox;
   recent: string[];
   onDelegate: (to: string, note: string) => void;
   onCancel: () => void;
@@ -77,7 +79,7 @@ function DelegateForm({
       setError("Enter an email address, like sam@yourteam.co");
       return;
     }
-    window.open(handoverUrl(r.item, to, note, account), "_blank", "noopener");
+    window.open(handoverUrl(r.item, to, note, mailbox.account, mailbox.mailer), "_blank", "noopener");
     onDelegate(to, note);
   }
 
@@ -106,7 +108,7 @@ function DelegateForm({
         placeholder="She's expecting a yes by Monday."
       />
       {error && <p className="field-error" id={`${formId}-err`}>{error}</p>}
-      <p className="hint">Opens a Gmail draft with the context filled in. You press send.</p>
+      <p className="hint">Opens {mailbox.mailer === "outlook" ? "an Outlook" : "a Gmail"} draft with the context filled in. You press send.</p>
       <div className="actions">
         <button className="btn" type="submit">Draft handover email</button>
         <button className="btn ghost" type="button" onClick={onCancel}>Cancel</button>
@@ -119,7 +121,7 @@ function Row({
   r,
   now,
   defaultOpen,
-  account,
+  mailbox,
   recentDelegates = [],
   kind = "owed",
   onHitTomorrow,
@@ -129,7 +131,7 @@ function Row({
   r: RankedItem;
   now: Date;
   defaultOpen: boolean;
-  account?: string;
+  mailbox: Mailbox;
   recentDelegates?: string[];
   /** "owed": you owe them a reply. "awaiting": you're waiting on them. */
   kind?: "owed" | "awaiting";
@@ -167,7 +169,7 @@ function Row({
             <span className="score" aria-label={`Priority ${r.score} out of 100`}>{r.score}</span>
             <span>
               <span className="who">{r.item.from.name}</span>
-              <span className="via">{r.item.channel === "slack" ? "Slack" : "Email"}</span>
+              <span className="via">{r.item.channel === "slack" ? "Slack" : r.item.channel === "outlook" ? "Outlook" : "Email"}</span>
               {tag && <span className="tag">{tag}</span>}
               <span className="subject">{r.item.subject}</span>
               {reasons.length > 0 && <span className="reasons">{reasons.join(", ")}</span>}
@@ -179,7 +181,7 @@ function Row({
               {r.item.lowValue === "booking" && (
                 <a
                   className="btn ghost"
-                  href={calendarUrl(r.item, account)}
+                  href={calendarUrl(r.item, mailbox.account)}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Add ${r.item.from.name} booking to calendar`}
@@ -221,7 +223,7 @@ function Row({
               )}
               {r.item.url && (
                 <a className="btn ghost" href={r.item.url} target="_blank" rel="noreferrer">
-                  {r.item.channel === "slack" ? "Open in Slack" : "Open in Gmail"}
+                  {r.item.channel === "slack" ? "Open in Slack" : r.item.channel === "outlook" ? "Open in Outlook" : "Open in Gmail"}
                 </a>
               )}
               {onHitTomorrow && (
@@ -241,7 +243,7 @@ function Row({
             {delegating && onDelegate && (
               <DelegateForm
                 r={r}
-                account={account}
+                mailbox={mailbox}
                 recent={recentDelegates}
                 onDelegate={onDelegate}
                 onCancel={() => setDelegating(false)}
@@ -310,8 +312,8 @@ export function BriefView({
   const [dismissals, setDismissals] = useStored<Dismissals>("dismissed", brief, {}, (d) =>
     pruneDismissals(d, [...ids, ...followUpIds]),
   );
-  // Live mode opens drafts in your account; the demo has no real account to point at.
-  const account = brief.mode === "live" ? brief.account : undefined;
+  // Live mode opens drafts in the right account; the demo has no real account to point at.
+  const mailbox = (r: RankedItem) => mailboxFor(brief, r.item);
 
   const { kept, dismissed } = applyDismissals(brief.ranked, dismissals);
   const { kept: followUps, dismissed: stoppedChasing } = applyDismissals(brief.followUps ?? [], dismissals);
@@ -368,7 +370,7 @@ export function BriefView({
                 r={r}
                 now={now}
                 defaultOpen={i === 0}
-                account={account}
+                mailbox={mailbox(r)}
                 recentDelegates={recent}
                 onHitTomorrow={() => setCommitments(commitToTomorrow(commitments, r.item.id, now))}
                 onDelegate={(to, note) => handOver(r, to, note)}
@@ -394,7 +396,7 @@ export function BriefView({
                 now={now}
                 defaultOpen={false}
                 kind="awaiting"
-                account={account}
+                mailbox={mailbox(r)}
                 onDismiss={() => setDismissals(dismiss(dismissals, r, now))}
               />
             ))}
@@ -448,7 +450,7 @@ export function BriefView({
                   <button className="btn ghost" onClick={() => setDelegations(takeBack(delegations, r.item.id))}>
                     Take back
                   </button>
-                  <a className="btn ghost" href={handoverUrl(r.item, d.to, d.note ?? "", account)} target="_blank" rel="noreferrer">
+                  <a className="btn ghost" href={handoverUrl(r.item, d.to, d.note ?? "", mailbox(r).account, mailbox(r).mailer)} target="_blank" rel="noreferrer">
                     Redraft email
                   </a>
                 </span>

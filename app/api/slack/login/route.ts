@@ -6,7 +6,8 @@ import { SLACK_USER_SCOPES, slackConfigured } from "@/lib/sources/slack";
 export async function GET(req: Request) {
   const session = await getSession();
   if (!slackConfigured()) return NextResponse.redirect(new URL("/live?slack=not_configured", req.url));
-  if (!session.email) return NextResponse.redirect(new URL("/api/auth/login", req.url)); // Gmail first
+  // An email account first (Gmail or Outlook), so Slack has something to sit alongside.
+  if (!session.email && !session.microsoft) return NextResponse.redirect(new URL("/live", req.url));
 
   session.slackState = randomBytes(16).toString("hex");
   await session.save();

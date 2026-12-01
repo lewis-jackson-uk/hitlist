@@ -25,6 +25,8 @@ export async function buildBrief(opts: {
   keyContacts: string[];
   mode: Brief["mode"];
   account?: string;
+  /** All your own addresses (Gmail and Outlook), if more than `account` */
+  selfAddresses?: string[];
   now?: Date;
   useClaude?: boolean;
   /** Told when the thread-reading and Claude stages start and finish, for the loading screen */
@@ -38,10 +40,13 @@ export async function buildBrief(opts: {
   const now = opts.now ?? new Date();
   // Login and verification codes never need a reply: drop them before anything is scored.
   // Notes to self, bookings and sign-in links stay, but get a label and a one-tap Clear.
+  const own = [...new Set([...(opts.selfAddresses ?? []), ...(opts.account ? [opts.account] : [])])];
   opts = {
     ...opts,
-    items: labelLowValue(withoutLoginCodes(opts.items), opts.account),
-    sent: labelLowValue(withoutLoginCodes(opts.sent ?? []), opts.account),
+    items: labelLowValue(withoutLoginCodes(opts.items), own),
+    sent: labelLowValue(withoutLoginCodes(opts.sent ?? []), own),
+    // With Google and Microsoft calendars both connected, the same invite can appear in each.
+    meetings: mergeMeetings(opts.meetings),
   };
   const first = rank(opts.items, opts.meetings, opts.keyContacts, now);
 
@@ -103,6 +108,17 @@ export async function buildBrief(opts: {
  * a chase (it sees every candidate, since "thanks!" emails are common). Without Claude,
  * rules keep only emails where you asked a question or made a request.
  */
+/** One copy of each meeting: the same title at the same start time counts as the same meeting. */
+export function mergeMeetings(meetings: Meeting[]): Meeting[] {
+  const seen = new Set<string>();
+  return meetings.filter((m) => {
+    const key = `${m.title.trim().toLowerCase()}|${new Date(m.start).getTime()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** The sent emails Claude reads for Waiting on them: everything due a nudge, scored as if you'd asked something. */
 function followUpCandidates(sent: WaitingItem[], meetings: Meeting[], keyContacts: string[], now: Date): RankedItem[] {
   // Score everything first (rules would hide "no question asked" emails Claude might still flag).

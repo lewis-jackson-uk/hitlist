@@ -9,8 +9,14 @@ import { LoadingBars } from "@/components/LoadingBars";
 import { splitLines, type ProgressEvent, type Stage, type StageTimes } from "@/lib/progress";
 import type { Brief } from "@/lib/types";
 
+/** Which sign-ins this deployment has set up, as reported by the server on a 401. */
+type Providers = { google: boolean; microsoft: boolean };
+
 type State =
-  | { kind: "loading"; stages: Stage[]; times: StageTimes } | { kind: "ready"; brief: Brief } | { kind: "signed_out" } | { kind: "error"; message: string };
+  | { kind: "loading"; stages: Stage[]; times: StageTimes }
+  | { kind: "ready"; brief: Brief }
+  | { kind: "signed_out"; providers?: Providers }
+  | { kind: "error"; message: string };
 
 const SLACK_MESSAGES: Record<string, string> = {
   not_configured: "Slack isn't set up on this deployment yet. Add the Slack settings described in the README.",
@@ -26,6 +32,14 @@ function claudeStatus(brief: Brief): string {
   return "Claude is ready; nothing needed its judgement this time.";
 }
 
+/** "you@gmail.com, you@outlook.com and Slack" */
+function connectedLabel(brief: Brief): string {
+  const parts = [brief.accounts?.google, brief.accounts?.microsoft].filter(Boolean) as string[];
+  if (parts.length === 0 && brief.account) parts.push(brief.account);
+  if (brief.sources?.slack) parts.push("Slack");
+  return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
+
 function LivePage() {
   const [state, setState] = useState<State>({ kind: "loading", stages: [], times: {} });
   const params = useSearchParams();
@@ -37,7 +51,10 @@ function LivePage() {
     setState({ kind: "loading", stages: [], times: {} });
     try {
       const res = await fetch(preview ? "/api/demo/loading" : "/api/brief?stream=1", { cache: "no-store" });
-      if (res.status === 401) return setState({ kind: "signed_out" });
+      if (res.status === 401) {
+        const body = await res.json().catch(() => null);
+        return setState({ kind: "signed_out", providers: body?.providers });
+      }
       if (res.ok && res.body && res.headers.get("content-type")?.includes("ndjson")) return await readStream(res.body);
       const body = await res.json().catch(() => null);
       if (!body) {
@@ -103,6 +120,17 @@ function LivePage() {
           {state.kind === "ready" && !preview && (
             <>
               <button className="btn" onClick={load}>Refresh</button>
+              {state.brief.sources?.gmailAvailable && !state.brief.sources.gmail && (
+                <Link className="btn ghost" href="/api/auth/login" prefetch={false}>Connect Gmail</Link>
+              )}
+              {state.brief.sources?.outlookAvailable && !state.brief.sources.outlook && (
+                <Link className="btn ghost" href="/api/microsoft/login" prefetch={false}>Connect Outlook</Link>
+              )}
+              {state.brief.sources?.outlook && state.brief.sources.gmail && (
+                <form action="/api/microsoft/disconnect" method="post">
+                  <button className="btn ghost" type="submit">Disconnect Outlook</button>
+                </form>
+              )}
               {state.brief.sources?.slackAvailable && !state.brief.sources.slack && (
                 <Link className="btn ghost" href="/api/slack/login" prefetch={false}>Connect Slack</Link>
               )}
@@ -115,7 +143,7 @@ function LivePage() {
                 <button className="btn ghost" type="submit">Disconnect all</button>
               </form>
               <span className="note">
-                {state.brief.account}{state.brief.sources?.slack ? " and Slack" : ""}. {claudeStatus(state.brief)}
+                {connectedLabel(state.brief)}. {claudeStatus(state.brief)}
               </span>
             </>
           )}
@@ -126,9 +154,17 @@ function LivePage() {
       {slackNote && <p className="banner">{slackNote}</p>}
       {state.kind === "loading" && <LoadingBars stages={state.stages} times={state.times} />}
       {state.kind === "signed_out" && (
-        <p className="banner">
-          Connect your Google account to rank your own inbox. <Link href="/api/auth/login" prefetch={false}>Connect Gmail</Link>
-        </p>
+        <div className="banner connect">
+          <p>Connect your email to rank your own inbox. You can connect Gmail, Outlook, or both.</p>
+          <div className="modes">
+            {(state.providers?.google ?? true) && (
+              <Link className="btn" href="/api/auth/login" prefetch={false}>Connect Gmail</Link>
+            )}
+            {state.providers?.microsoft && (
+              <Link className="btn" href="/api/microsoft/login" prefetch={false}>Connect Outlook</Link>
+            )}
+          </div>
+        </div>
       )}
       {state.kind === "error" && <p className="banner error">{state.message}</p>}
       {state.kind === "ready" && <BriefView brief={state.brief} />}

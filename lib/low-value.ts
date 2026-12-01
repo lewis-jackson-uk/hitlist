@@ -67,21 +67,23 @@ export function isBookingPlatform(email: string): boolean {
 }
 
 /**
- * Which low-value kind an item is, if any. `account` is your own address: anything from it is a note to self.
+ * Which low-value kind an item is, if any. `account` is your own address (or addresses, with Gmail and
+ * Outlook both connected): anything from it is a note to self.
  * Sources also set `sentToSelf` for mail from one of your aliases. Order matters: self, then sign-in, then booking.
  */
 export function lowValueKind(
   item: Pick<WaitingItem, "from" | "subject" | "snippet" | "sentToSelf">,
-  account?: string,
+  account?: string | string[],
 ): LowValueKind | undefined {
-  if (item.sentToSelf || (account && item.from.email.toLowerCase() === account.toLowerCase())) return "self";
+  const own = (Array.isArray(account) ? account : account ? [account] : []).map((a) => a.toLowerCase());
+  if (item.sentToSelf || own.includes(item.from.email.toLowerCase())) return "self";
   const text = `${item.subject} ${item.snippet}`;
   if (SIGN_IN_TEXT.test(text)) return "signin";
   if (isBookingPlatform(item.from.email) || BOOKING_TEXT.test(text)) return "booking";
   return undefined;
 }
 
-export function labelLowValue(items: WaitingItem[], account?: string): WaitingItem[] {
+export function labelLowValue(items: WaitingItem[], account?: string | string[]): WaitingItem[] {
   return items.map((i) => {
     const kind = lowValueKind(i, account);
     return kind ? { ...i, lowValue: kind } : i;

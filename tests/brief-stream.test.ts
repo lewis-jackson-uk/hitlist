@@ -6,6 +6,7 @@ import type { ProgressEvent } from "@/lib/progress";
 const session: Record<string, unknown> & { save: ReturnType<typeof vi.fn> } = { save: vi.fn() };
 vi.mock("@/lib/session", () => ({ getSession: async () => session }));
 vi.mock("@/lib/google", () => ({
+  googleConfigured: () => true,
   oauthClient: () => ({ setCredentials: () => undefined, on: () => undefined, getAccessToken: async () => ({ token: "t" }) }),
 }));
 const slackCall = vi.fn();
