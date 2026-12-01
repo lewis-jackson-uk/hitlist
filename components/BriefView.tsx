@@ -17,7 +17,7 @@ import { applyDismissals, dismiss, pruneDismissals, restore, type Dismissals } f
 import { calendarUrl } from "@/lib/calendar-link";
 import { LOW_VALUE_LABELS } from "@/lib/low-value";
 import { mailboxFor, type Mailbox } from "@/lib/mailbox";
-import type { Brief, RankedItem } from "@/lib/types";
+import type { Brief, RankedItem, WaitingItem } from "@/lib/types";
 
 import { WEIGHTS, humanDuration } from "@/lib/scoring";
 
@@ -54,6 +54,9 @@ function whenLabel(iso: string, now: Date): string {
   if (day(d) === day(new Date(now.getTime() + 86_400_000))) return `Tomorrow ${time}`;
   return `${fmt({ weekday: "short" })} ${time}`;
 }
+
+/** Where an item came from, shown next to the sender's name. */
+const CHANNEL_LABELS: Partial<Record<WaitingItem["channel"], string>> = { gmail: "Gmail", outlook: "Outlook", slack: "Slack" };
 
 function DelegateForm({
   r,
@@ -169,7 +172,7 @@ function Row({
             <span className="score" aria-label={`Priority ${r.score} out of 100`}>{r.score}</span>
             <span>
               <span className="who">{r.item.from.name}</span>
-              <span className="via">{r.item.channel === "slack" ? "Slack" : r.item.channel === "outlook" ? "Outlook" : "Email"}</span>
+              <span className="via">{CHANNEL_LABELS[r.item.channel] ?? "Email"}</span>
               {tag && <span className="tag">{tag}</span>}
               <span className="subject">{r.item.subject}</span>
               {reasons.length > 0 && <span className="reasons">{reasons.join(", ")}</span>}
